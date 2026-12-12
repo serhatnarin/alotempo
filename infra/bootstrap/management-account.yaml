@@ -185,6 +185,23 @@ Resources:
               - !Sub "${StateBucket.Arn}/*"
             Condition: { NumericLessThan: { "s3:TlsVersion": "1.2" } }
 
+  # Caps every IAM role the CI role may create in this account: such roles
+  # can only write alotempo log groups (the organization trail's CloudWatch
+  # Logs copy), so creating roles can never escalate privileges (ADR-0026).
+  ManagementWorkloadBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: alotempo-management-boundary
+      Path: /alotempo/
+      Description: Maximum permissions for any role alotempo CI creates in the management account.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: WriteAlotempoLogGroupsOnly
+            Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/alotempo/*"
+
   TerraformRole:
     Type: AWS::IAM::Role
     Properties:
@@ -216,6 +233,143 @@ Resources:
               - Effect: Allow
                 Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
                 Resource: !GetAtt StateKey.Arn
+        - PolicyName: organization-trail
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # The organization trail belongs to the management account
+              # (ADR-0026). The CI role may manage only alotempo-named trails
+              # and can never delete one or stop its logging.
+              - Sid: ManageAlotempoTrails
+                Effect: Allow
+                Action:
+                  - cloudtrail:CreateTrail
+                  - cloudtrail:UpdateTrail
+                  - cloudtrail:StartLogging
+                  - cloudtrail:PutEventSelectors
+                  - cloudtrail:PutInsightSelectors
+                  - cloudtrail:AddTags
+                  - cloudtrail:RemoveTags
+                  - cloudtrail:GetTrail
+                  - cloudtrail:GetTrailStatus
+                  - cloudtrail:GetEventSelectors
+                  - cloudtrail:GetInsightSelectors
+                  - cloudtrail:ListTags
+                Resource: !Sub "arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/alotempo-*"
+              - Sid: ListTrails
+                Effect: Allow
+                Action: [cloudtrail:DescribeTrails, cloudtrail:ListTrails]
+                Resource: "*"
+              - Sid: NeverDeleteOrStopTrails
+                Effect: Deny
+                Action: [cloudtrail:DeleteTrail, cloudtrail:StopLogging]
+                Resource: "*"
+              - Sid: ManageAlotempoLogGroups
+                Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:PutRetentionPolicy
+                  - logs:AssociateKmsKey
+                  - logs:TagResource
+                  - logs:UntagResource
+                  - logs:ListTagsForResource
+                  - logs:TagLogGroup
+                  - logs:ListTagsLogGroup
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/alotempo/*"
+              - Sid: DescribeLogGroups
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*"
+              - Sid: CreateRolesOnlyUnderTheBoundary
+                Effect: Allow
+                Action: [iam:CreateRole, iam:PutRolePermissionsBoundary]
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/alotempo/*"
+                Condition:
+                  StringEquals:
+                    "iam:PermissionsBoundary": !Ref ManagementWorkloadBoundary
+              - Sid: ManageAlotempoRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:PutRolePolicy
+                  - iam:GetRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListInstanceProfilesForRole
+                  - iam:DeleteRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/alotempo/*"
+              - Sid: PassAlotempoRolesToCloudTrailOnly
+                Effect: Allow
+                Action: iam:PassRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/alotempo/*"
+                Condition:
+                  StringEquals:
+                    "iam:PassedToService": cloudtrail.amazonaws.com
+              - Sid: NeverRemoveTheBoundary
+                Effect: Deny
+                Action: [iam:DeleteRolePermissionsBoundary, iam:AttachRolePolicy]
+                Resource: "*"
+              - Sid: CreateTaggedKeys
+                Effect: Allow
+                Action: [kms:CreateKey, kms:TagResource]
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    "aws:RequestTag/project": alotempo
+              - Sid: ManageTaggedKeys
+                Effect: Allow
+                Action:
+                  - kms:DescribeKey
+                  - kms:GetKeyPolicy
+                  - kms:GetKeyRotationStatus
+                  - kms:ListResourceTags
+                  - kms:EnableKeyRotation
+                  - kms:PutKeyPolicy
+                  - kms:UpdateKeyDescription
+                  - kms:ScheduleKeyDeletion
+                  - kms:TagResource
+                  - kms:UntagResource
+                  - kms:CreateAlias
+                  - kms:DeleteAlias
+                  - kms:UpdateAlias
+                  - kms:GenerateDataKey
+                  - kms:Decrypt
+                Resource: !Sub "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+                Condition:
+                  StringEquals:
+                    "aws:ResourceTag/project": alotempo
+              - Sid: ManageAlotempoAliases
+                Effect: Allow
+                Action: [kms:CreateAlias, kms:DeleteAlias, kms:UpdateAlias]
+                Resource: !Sub "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:alias/alotempo-*"
+              - Sid: ListKeys
+                Effect: Allow
+                Action: [kms:ListAliases, kms:ListKeys]
+                Resource: "*"
+              - Sid: NeverTouchTheStateKeyPolicy
+                Effect: Deny
+                Action: [kms:PutKeyPolicy, kms:ScheduleKeyDeletion, kms:UntagResource, kms:DeleteAlias, kms:UpdateAlias]
+                Resource:
+                  - !GetAtt StateKey.Arn
+                  - !Sub "arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:alias/alotempo-terraform-state"
+              - Sid: ManageAlotempoTopics
+                Effect: Allow
+                Action:
+                  - sns:CreateTopic
+                  - sns:DeleteTopic
+                  - sns:GetTopicAttributes
+                  - sns:SetTopicAttributes
+                  - sns:TagResource
+                  - sns:UntagResource
+                  - sns:ListTagsForResource
+                Resource: !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:alotempo-*"
         - PolicyName: ci-secrets
           PolicyDocument:
             Version: "2012-10-17"
