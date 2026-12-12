@@ -131,6 +131,39 @@ jobs:
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve account-baseline.tfplan
 
+  terraform-security-services:
+    name: Terraform plan and apply (security services)
+    needs: [terraform-account-baseline]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/security-services
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: eu-central-1
+      - run: terraform init -lockfile=readonly
+      - name: Plan
+        run: terraform plan -lock-timeout=5m -out=security-services.tfplan
+      - name: Plan summary
+        run: terraform show -no-color security-services.tfplan >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply
+        run: terraform apply -lock-timeout=5m -auto-approve security-services.tfplan
+
   terraform-staging:
     name: Terraform plan and apply (staging)
     needs: [terraform-account-baseline]
