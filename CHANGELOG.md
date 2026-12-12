@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Web application foundation (`web/`, Laravel 13 on PHP 8.5, ADR-0034): tenants and hostnames, users, database-enforced tenant isolation (forced row-level security, application role without BYPASSRLS), tenant resolution by hostname, `tenant:provision` command, isolation test suite, CI job `web` (Pint, Larastan level 8, PHPUnit on PostgreSQL 18).
 - Public website foundation (`site/`, ADR-0033) with an interactive TR/EN cost calculator: agent call minutes by destination, phone numbers, AI voice agent calls, WhatsApp templates, call recording and platform costs; customer prices derived at build time from dated vendor list prices; separate internal cost-and-margin build; CI job `site`.
 - ADR-0031 (accepted 2026-12-12; contract pending price approval): AI voice agents. ElevenLabs Agents in the EU with zero retention as the voice layer, alotempo as the agent brain (tenant rules, per-tenant knowledge in pgvector with RLS, Bedrock EU), self-assembled pipeline as fallback.
 - Platform brand bundle (`brand/`) and ADR-0029: hand-built vector logo with small optical sizes, lockups, mono and reversed versions, favicons and web manifest, app-store and Android adaptive icons, social and e-mail images, CMYK print masters, animated SVG and Lottie with video renders, Plus Jakarta Sans as the brand typeface, and a reproducible generator.

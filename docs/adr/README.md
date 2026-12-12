@@ -37,3 +37,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0031](0031-ai-voice-agents-platform.md) | AI voice agents platform and tenant-authored agents | accepted |
 | [0032](0032-initial-carrier-twilio.md) | Twilio Elastic SIP Trunking as the initial carrier | accepted |
 | [0033](0033-public-website-and-cost-calculator.md) | Public website stack and the customer cost calculator | accepted |
+| [0034](0034-web-application-foundation.md) | Web application foundation and tenant isolation wiring | accepted |

@@ -45,6 +45,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - name: Run every hook on every file
         run: pre-commit run --all-files --show-diff-on-failure --hook-stage pre-push
+        env:
+          SKIP: web-pint,web-tests  # run by the web job inside its pinned PHP image
 
   secrets-history:
     name: Secret scan (full history)
@@ -91,6 +93,44 @@ jobs:
         run: npm run build
       - name: Internal build compiles
         run: npm run build:internal
+
+  web:
+    name: Web app (style, static analysis, tests on PostgreSQL 18 with RLS)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-only-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the test image (pinned PHP, locked dependencies)
+        run: docker build --target test --tag alotempo-web-test web
+      - name: Create the owner and application roles
+        env:
+          PGPASSWORD: ci-only-superuser
+        run: >-
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1
+          -v owner_password=ci-only-owner -v app_password=ci-only-app
+          -f web/database/roles/local-and-ci.sql
+      - name: Code style (Pint)
+        run: docker run --rm alotempo-web-test vendor/bin/pint --test
+      - name: Static analysis (Larastan level 8)
+        run: docker run --rm alotempo-web-test vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - name: Tests (tenant isolation included)
+        run: |
+          app_key="base64:$(openssl rand -base64 32)"
+          docker run --rm --network host \
+            -e APP_KEY="$app_key" -e DB_HOST=127.0.0.1 \
+            -e DB_PASSWORD=ci-only-app -e DB_OWNER_PASSWORD=ci-only-owner \
+            alotempo-web-test php artisan test
 
   terraform-organization:
     name: Terraform plan and apply (organization)

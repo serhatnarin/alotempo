@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Database;
+
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Database-enforced tenant isolation (ADR-0005, rulebook 02).
+ *
+ * Every tenant table gets FORCED row-level security with one policy: a row
+ * is visible and writable only when its tenant_id equals the tenant bound
+ * to the current database session. The application role has no BYPASSRLS
+ * and does not own the tables, so no query it runs can cross tenants, even
+ * one that forgets an application-level scope.
+ */
+final class RowLevelSecurity
+{
+    public const string APPLICATION_ROLE = 'alotempo_app';
+
+    /** Creates the helper that reads the tenant bound to the session. */
+    public static function installHelpers(): void
+    {
+        DB::statement(<<<'SQL'
+            CREATE OR REPLACE FUNCTION app_current_tenant() RETURNS uuid
+            LANGUAGE sql STABLE PARALLEL SAFE AS $$
+                SELECT NULLIF(current_setting('app.tenant_id', true), '')::uuid
+            $$
+        SQL);
+    }
+
+    public static function enableForTenantTable(string $table, string $column = 'tenant_id'): void
+    {
+        self::assertIdentifier($table);
+        self::assertIdentifier($column);
+
+        DB::statement("ALTER TABLE {$table} ENABLE ROW LEVEL SECURITY");
+        DB::statement("ALTER TABLE {$table} FORCE ROW LEVEL SECURITY");
+        DB::statement(
+            "CREATE POLICY tenant_isolation ON {$table} "
+            ."USING ({$column} = app_current_tenant()) "
+            ."WITH CHECK ({$column} = app_current_tenant())"
+        );
+        self::grantToApplication($table);
+    }
+
+    public static function grantToApplication(string $table): void
+    {
+        self::assertIdentifier($table);
+        $role = self::APPLICATION_ROLE;
+        DB::statement("GRANT SELECT, INSERT, UPDATE, DELETE ON {$table} TO {$role}");
+    }
+
+    /**
+     * Lets the schema owner read every row of a table, for SECURITY DEFINER
+     * functions that must look across tenants before one is bound (hostname
+     * resolution). FORCE ROW LEVEL SECURITY applies to the owner too, so
+     * this policy is the only cross-tenant read path, and only code running
+     * as the owner (migrations and audited definer functions) can use it.
+     */
+    public static function allowOwnerRead(string $table): void
+    {
+        self::assertIdentifier($table);
+        DB::statement("CREATE POLICY owner_read ON {$table} FOR SELECT TO CURRENT_USER USING (true)");
+    }
+
+    /** Lets the application role draw ids from a table's identity sequence. */
+    public static function grantSequenceToApplication(string $table, string $column = 'id'): void
+    {
+        self::assertIdentifier($table);
+        self::assertIdentifier($column);
+        $role = self::APPLICATION_ROLE;
+        DB::statement("GRANT USAGE ON SEQUENCE {$table}_{$column}_seq TO {$role}");
+    }
+
+    private static function assertIdentifier(string $name): void
+    {
+        if (preg_match('/^[a-z_][a-z0-9_]{0,62}$/', $name) !== 1) {
+            throw new InvalidArgumentException("Invalid SQL identifier: {$name}");
+        }
+    }
+}

@@ -44,9 +44,9 @@ TR: Her kullanıcı için çok faktörlü giriş ve geçiş anahtarı (passkey)
 
 ### Your data is walled off at the database, not just in code
 TR: Verileriniz yalnızca kodda değil, veritabanı seviyesinde ayrılır
-- Status: decided
-- Why it matters: PostgreSQL row-level security is forced for every tenant table and per-tenant encryption keys protect files and secrets, so one call centre can never see another's data even if application code has a bug.
-- Evidence: ADR-0005, rulebook 02
+- Status: decided (database isolation built and proven by automated tests on every change; becomes live when the application is deployed; per-tenant keys still to build)
+- Why it matters: PostgreSQL row-level security is forced for every tenant table and per-tenant encryption keys protect files and secrets, so one call centre can never see another's data even if application code has a bug. Automated tests deliberately skip the application's own filters and prove the database still refuses to show or accept another call centre's rows.
+- Evidence: ADR-0005, ADR-0034, web/tests/Feature/Tenancy, rulebook 02
 - Since: 2026-12-12
 
 ### Built to enterprise security standards from day one

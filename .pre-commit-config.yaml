@@ -71,3 +71,18 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+
+      # Web application gates (rulebook 01). CI runs these in the web job's
+      # container image instead, so the hooks job skips them by id.
+      - id: web-pint
+        name: Web code style (Pint)
+        entry: web/vendor/bin/pint --test --config web/pint.json
+        language: system
+        files: ^web/.*\.php$
+      - id: web-tests
+        name: Web test suite against PostgreSQL with row-level security
+        entry: bash -c 'cd web && php artisan test'
+        language: system
+        pass_filenames: false
+        files: ^web/
+        stages: [pre-push]
