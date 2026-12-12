@@ -1,0 +1,64 @@
+# Security and trust · Güvenlik ve güven
+
+### No public servers: the app is reachable only through an encrypted outbound tunnel
+TR: Açık sunucu yok: uygulamaya yalnızca şifreli, dışa açılan bir tünel üzerinden erişilir
+- Status: decided (edge and tunnel infrastructure live in staging and production; the application is not deployed yet)
+- Why it matters: there is no inbound port, load balancer or public IP on the application to attack; web traffic passes a global edge with WAF, DDoS protection and rate limiting first.
+- Evidence: ADR-0025
+- Since: 2026-12-12
+
+### Tamper-proof audit trail kept for two years
+TR: İki yıl saklanan, değiştirilemez denetim kaydı
+- Status: live (cloud activity trail); decided (in-app tenant audit log)
+- Why it matters: every administrative action on the platform's cloud is recorded in write-once storage that nobody, including us, can alter or delete for 730 days. Tenants will also get their own exportable, append-only audit log.
+- Evidence: ADR-0026, rulebook 03
+- Since: 2026-12-12
+
+### Continuous threat detection and security posture checks
+TR: Sürekli tehdit tespiti ve güvenlik duruşu denetimi
+- Status: live
+- Why it matters: managed threat detection, malware scanning and runtime monitoring watch every environment; every account is continuously checked against the CIS and AWS Foundational Security Best Practices benchmarks, with findings in one place.
+- Evidence: ADR-0026
+- Since: 2026-12-12
+
+### No passwords or access keys for infrastructure
+TR: Altyapı için parola veya erişim anahtarı yok
+- Status: live
+- Why it matters: deployments use short-lived, keyless federation; staff use single sign-on with mandatory MFA and one-hour sessions; nobody holds standing administrator access.
+- Evidence: ADR-0020, ADR-0021, ADR-0027
+- Since: 2026-12-12
+
+### Production changes need a named human approval
+TR: Canlı ortamdaki her değişiklik isimli bir insan onayı gerektirir
+- Status: decided
+- Why it matters: code reaches production only as the exact build already tested in staging, and only after an MFA-protected approval. Automation can propose; it cannot approve.
+- Evidence: ADR-0023, ADR-0024
+- Since: 2026-12-12
+
+### Multi-factor sign-in and passkeys for every user
+TR: Her kullanıcı için çok faktörlü giriş ve geçiş anahtarı (passkey)
+- Status: decided
+- Why it matters: agent accounts are a prime phishing target; MFA is mandatory, passkeys preferred, and enterprise tenants can use their own SSO (SAML/OIDC).
+- Evidence: ADR-0018, rulebook 03
+- Since: 2026-12-12
+
+### Your data is walled off at the database, not just in code
+TR: Verileriniz yalnızca kodda değil, veritabanı seviyesinde ayrılır
+- Status: decided
+- Why it matters: PostgreSQL row-level security is forced for every tenant table and per-tenant encryption keys protect files and secrets, so one call centre can never see another's data even if application code has a bug.
+- Evidence: ADR-0005, rulebook 02
+- Since: 2026-12-12
+
+### Built to enterprise security standards from day one
+TR: İlk günden kurumsal güvenlik standartlarına göre inşa edildi
+- Status: target (no certification claimed)
+- Why it matters: designed to OWASP ASVS Level 2 with ISO/IEC 27001 and SOC 2 readiness, fixed vulnerability remediation deadlines (Critical 48 h, High 7 days) and a penetration test before general availability. Publish only "designed for"; never "certified" until an audit is passed.
+- Evidence: rulebook 03
+- Since: 2026-12-12
+
+### Toll-fraud and spend protection built in
+TR: Dahili ücret dolandırıcılığı ve harcama koruması
+- Status: decided
+- Why it matters: per-tenant spend caps, destination allow-lists and anti-fraud at the SIP edge stop a compromised account from running up a carrier bill overnight.
+- Evidence: ADR-0006, ADR-0012, rulebook 03
+- Since: 2026-12-12
