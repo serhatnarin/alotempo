@@ -4,7 +4,7 @@
 
 resource "aws_security_group" "cloudflared" {
   name        = "${local.identifier}-cloudflared"
-  description = "cloudflared: no inbound; outbound to Cloudflare's edge and HTTPS only"
+  description = "cloudflared: no inbound; outbound to the Cloudflare edge and HTTPS only"
   vpc_id      = local.p["vpc-id"]
 
   tags = { Name = "${local.identifier}-cloudflared" }
