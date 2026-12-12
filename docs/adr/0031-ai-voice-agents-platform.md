@@ -88,6 +88,15 @@ Vendor-side objects: one ElevenLabs agent "shell" per published alotempo agent v
 3. Proof that the Custom LLM endpoint receives the session context on every turn for SIP calls, and that zero retention covers the chosen configuration (confirm with the vendor in writing).
 4. DPIA for AI voice agents (04) and updated caller-facing notices; legal review of İYS and outbound AI calling in Türkiye.
 
+### Pilot on the owner's existing plan (owner decision, 2026-12-12)
+
+Before any Enterprise quote, the owner chose to run test calls on his existing ElevenLabs self-serve subscription so Omnipulse can judge quality and interest. That plan has no EU isolated environment and no Zero Retention Mode, so the pilot is an evaluation, never production:
+
+- Synthetic data only: role-play by Omnipulse staff with invented customers; public or invented knowledge content. No real caller audio, customer records or CRM data.
+- Testers are told the calls are processed by ElevenLabs outside the EU and kept only for the evaluation; audio recording off where possible, shortest available transcript retention, deletion when the pilot ends.
+- Agents are built directly in the vendor workspace (vendor-hosted prompt and knowledge) because nothing touches alotempo or tenant data; no API keys enter alotempo code or config.
+- Results (Turkish quality, response gap, interruptions, numbers and addresses, Omnipulse feedback) feed the bake-off and the Enterprise decision in gate 1.
+
 ### Consequences
 
 - Good: best documented Turkish voice quality today with EU isolation; tenants get self-service agents while all tenant content stays under our RLS, audit, retention and evals; swapping the voice vendor does not touch tenant data or prompts.
