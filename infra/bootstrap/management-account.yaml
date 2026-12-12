@@ -216,6 +216,14 @@ Resources:
               - Effect: Allow
                 Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
                 Resource: !GetAtt StateKey.Arn
+        - PolicyName: ci-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadOnlyCiSecrets
+                Effect: Allow
+                Action: [secretsmanager:GetSecretValue, secretsmanager:DescribeSecret]
+                Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:alotempo/ci/*"
         - PolicyName: organization-management
           PolicyDocument:
             Version: "2012-10-17"
