@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: false  # never interrupt a running terraform apply
 
 env:
   TF_IN_AUTOMATION: "1"
@@ -63,8 +63,8 @@ jobs:
       - name: Scan all commits
         run: ./gitleaks git --redact --verbose --exit-code 1 .
 
-  terraform-plan-organization:
-    name: Terraform plan (organization)
+  terraform-organization:
+    name: Terraform plan and apply (organization)
     needs: [hooks, secrets-history]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -93,3 +93,7 @@ jobs:
         run: terraform plan -lock-timeout=5m -out=organization.tfplan
       - name: Plan summary
         run: terraform show -no-color organization.tfplan >> "$GITHUB_STEP_SUMMARY"
+      # Applies exactly the plan shown above. main only (role trust), and
+      # destructive changes to accounts are blocked by prevent_destroy.
+      - name: Apply
+        run: terraform apply -lock-timeout=5m -auto-approve organization.tfplan
