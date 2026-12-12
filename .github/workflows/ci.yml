@@ -403,3 +403,93 @@ jobs:
             test "$existing" = "$digest" || { echo "::error::${repo}:${tag} is ${existing}, expected ${digest}"; exit 1; }
             echo "${name}: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  terraform-workloads-staging:
+    name: Terraform plan and apply (staging workloads)
+    needs: [images]  # the images the services run must be in the registry first
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/workloads/staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: eu-central-1
+      - run: terraform init -lockfile=readonly
+      - name: Plan
+        run: terraform plan -lock-timeout=5m -out=workloads-staging.tfplan
+      - name: Plan summary
+        run: terraform show -no-color workloads-staging.tfplan >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply
+        run: terraform apply -lock-timeout=5m -auto-approve workloads-staging.tfplan
+
+  release-production:
+    name: Hand the release to production (owner approval in AWS)
+    needs: [terraform-workloads-staging, terraform-production]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: eu-central-1
+      - name: Upload the release bundle when production workloads would change
+        run: |
+          set -euo pipefail
+          state_bucket="alotempo-tfstate-135263545238-eu-central-1"
+          account_id="$(aws s3 cp "s3://${state_bucket}/organization/terraform.tfstate" - | jq -r '.outputs.account_ids.value.production')"
+          [[ "$account_id" =~ ^[0-9]{12}$ ]]
+          release="$(aws s3 cp "s3://${state_bucket}/environments/production/terraform.tfstate" - | jq -c '.outputs.release.value')"
+          bucket="$(jq -r .bucket <<<"$release")"
+          key="$(jq -r .bundle_key <<<"$release")"
+          pipeline="$(jq -r .pipeline_name <<<"$release")"
+
+          # What production workloads are built from. Anything else in the
+          # bundle (other stacks) cannot change them, so it does not start a release.
+          content_hash="$(git ls-files -s infra/terraform/workloads infra/terraform/modules/workloads images/mirrors.json | sha256sum | cut -d' ' -f1)"
+
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-release-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+          AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+          AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_SESSION_TOKEN"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+
+          current="$(aws s3api head-object --bucket "$bucket" --key "$key" --query 'Metadata."content-hash"' --output text 2>/dev/null || true)"
+          if [ "$current" = "$content_hash" ]; then
+            echo "Production workloads unchanged; no release needed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          bundle="$(mktemp -d)/release.zip"
+          git archive --format=zip --output="$bundle" HEAD infra/terraform images/mirrors.json
+          aws s3api put-object --bucket "$bucket" --key "$key" --body "$bundle" \
+            --metadata "content-hash=${content_hash},commit=${GITHUB_SHA}" > /dev/null
+          {
+            echo "Release bundle for ${GITHUB_SHA} handed to ${pipeline}."
+            echo "It applies to production only after the owner approves the plan in AWS."
+          } | tee -a "$GITHUB_STEP_SUMMARY"

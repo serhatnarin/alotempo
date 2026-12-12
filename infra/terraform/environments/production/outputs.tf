@@ -57,3 +57,12 @@ output "cloudflare_account_id" {
   description = "Cloudflare account holding the tunnel."
   value       = var.cloudflare_account_id
 }
+
+output "release" {
+  description = "Release pipeline facts CI needs to hand over a bundle."
+  value = {
+    bucket        = module.release_pipeline.bucket_name
+    bundle_key    = module.release_pipeline.bundle_key
+    pipeline_name = module.release_pipeline.pipeline_name
+  }
+}

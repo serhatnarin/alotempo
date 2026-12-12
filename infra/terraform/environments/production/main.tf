@@ -26,3 +26,15 @@ module "edge" {
   app_subnet_ids        = module.environment.subnet_ids["app"]
   cluster_name          = module.environment.ecs_cluster_name
 }
+
+# Production release pipeline (ADR-0023, ADR-0030): the only path by which
+# customer-facing workloads change in production.
+module "release_pipeline" {
+  source = "../../modules/release-pipeline"
+
+  name                            = "production"
+  runner_image                    = var.release_runner_image
+  notification_emails             = var.release_notification_emails
+  ci_role_arn                     = "arn:aws:iam::${local.account_id}:role/${var.deploy_role_name}"
+  platform_parameters_kms_key_arn = module.edge.kms_key_arn
+}
