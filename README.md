@@ -9,3 +9,8 @@ Status: **Phase 0 complete, Milestone 0 (Foundations) starting.** No application
 - Decisions: [docs/adr/README.md](docs/adr/README.md)
 
 Copyright © 2026 SellTickets Ltd. All rights reserved. Proprietary and confidential.
+
+## Developer setup
+1. Clone outside Google Drive (rulebook 01).
+2. Install `pre-commit`, `terraform` 1.17.x, `tflint` and `gitleaks`.
+3. Run `scripts/setup.sh` once. Hooks are mandatory; never use `--no-verify`.

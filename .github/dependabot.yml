@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Istanbul }
+    commit-message: { prefix: ci }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: terraform
+    directories: ["/infra/terraform/*"]
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Istanbul }
+    commit-message: { prefix: build }
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Istanbul }
+    commit-message: { prefix: ci }
