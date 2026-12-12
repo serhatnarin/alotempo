@@ -1,0 +1,64 @@
+# Runs as the management-account CI role and enters each alotempo member
+# account through the bootstrap role that Organizations created there.
+data "terraform_remote_state" "organization" {
+  backend = "s3"
+  config = {
+    bucket = "alotempo-tfstate-135263545238-eu-central-1"
+    key    = "organization/terraform.tfstate"
+    region = "eu-central-1"
+  }
+}
+
+locals {
+  accounts = data.terraform_remote_state.organization.outputs.account_ids
+  tags = {
+    project    = "alotempo"
+    owner      = "selltickets-ltd"
+    managed-by = "terraform"
+    stack      = "account-baseline"
+  }
+}
+
+provider "aws" {
+  alias               = "security"
+  region              = var.home_region
+  allowed_account_ids = [local.accounts["security"]]
+  assume_role {
+    role_arn     = "arn:aws:iam::${local.accounts["security"]}:role/${var.bootstrap_role_name}"
+    session_name = "alotempo-account-baseline"
+  }
+  default_tags { tags = local.tags }
+}
+
+provider "aws" {
+  alias               = "log_archive"
+  region              = var.home_region
+  allowed_account_ids = [local.accounts["log-archive"]]
+  assume_role {
+    role_arn     = "arn:aws:iam::${local.accounts["log-archive"]}:role/${var.bootstrap_role_name}"
+    session_name = "alotempo-account-baseline"
+  }
+  default_tags { tags = local.tags }
+}
+
+provider "aws" {
+  alias               = "staging"
+  region              = var.home_region
+  allowed_account_ids = [local.accounts["staging"]]
+  assume_role {
+    role_arn     = "arn:aws:iam::${local.accounts["staging"]}:role/${var.bootstrap_role_name}"
+    session_name = "alotempo-account-baseline"
+  }
+  default_tags { tags = local.tags }
+}
+
+provider "aws" {
+  alias               = "production"
+  region              = var.home_region
+  allowed_account_ids = [local.accounts["production"]]
+  assume_role {
+    role_arn     = "arn:aws:iam::${local.accounts["production"]}:role/${var.bootstrap_role_name}"
+    session_name = "alotempo-account-baseline"
+  }
+  default_tags { tags = local.tags }
+}
