@@ -10,7 +10,7 @@ output "guardduty_detector_id" {
 
 output "organization_trail_arn" {
   description = "Organization trail (owned by the management account)."
-  value       = aws_cloudtrail.organization.arn
+  value       = aws_cloudtrail.this.arn
 }
 
 output "cloudtrail_bucket_name" {

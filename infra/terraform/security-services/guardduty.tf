@@ -18,7 +18,7 @@ resource "aws_guardduty_organization_configuration" "this" {
 # Organization members can only be (re)associated with CreateMembers, which
 # Terraform calls on create. Bumping this generation replaces the members,
 # for example after an association was lost; generation 2 restores the
-# members that an earlier invite = false apply disassociated.
+# members that an earlier apply disassociated.
 resource "terraform_data" "guardduty_membership" {
   input = 2
 }
@@ -37,7 +37,7 @@ resource "aws_guardduty_member" "this" {
   depends_on = [aws_guardduty_organization_configuration.this]
 
   lifecycle {
-    ignore_changes       = [email]
+    ignore_changes       = [email, invite]
     replace_triggered_by = [terraform_data.guardduty_membership]
   }
 }
