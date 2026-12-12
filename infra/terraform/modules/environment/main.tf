@@ -10,3 +10,24 @@ module "network" {
   availability_zones = var.availability_zones
   nat_gateway_count  = var.nat_gateway_count
 }
+
+module "database" {
+  source = "../database"
+
+  name                     = var.name
+  vpc_id                   = module.network.vpc_id
+  subnet_ids               = module.network.data_subnet_ids
+  instance_class           = var.db_instance_class
+  allocated_storage_gb     = var.db_allocated_storage_gb
+  max_allocated_storage_gb = var.db_max_allocated_storage_gb
+}
+
+module "cache" {
+  source = "../cache"
+
+  name       = var.name
+  vpc_id     = module.network.vpc_id
+  subnet_ids = module.network.data_subnet_ids
+  node_type  = var.cache_node_type
+  node_count = var.cache_node_count
+}

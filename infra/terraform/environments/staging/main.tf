@@ -3,8 +3,13 @@
 module "environment" {
   source = "../../modules/environment"
 
-  name               = "staging"
-  vpc_cidr           = "10.20.0.0/16"
-  availability_zones = ["eu-central-1a", "eu-central-1b"]
-  nat_gateway_count  = 1
+  name                        = "staging"
+  vpc_cidr                    = "10.20.0.0/16"
+  availability_zones          = ["eu-central-1a", "eu-central-1b"]
+  nat_gateway_count           = 1
+  db_instance_class           = "db.t4g.medium"
+  db_allocated_storage_gb     = 50
+  db_max_allocated_storage_gb = 200
+  cache_node_type             = "cache.t4g.small"
+  cache_node_count            = 2
 }

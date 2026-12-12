@@ -11,3 +11,21 @@ output "subnet_ids" {
     data   = module.network.data_subnet_ids
   }
 }
+
+
+output "database" {
+  description = "Database connection facts (no credentials)."
+  value = {
+    endpoint          = module.database.endpoint
+    port              = module.database.port
+    master_secret_arn = module.database.master_user_secret_arn
+  }
+}
+
+output "cache" {
+  description = "Cache connection facts (no credentials)."
+  value = {
+    endpoint = module.cache.primary_endpoint
+    app_user = module.cache.app_user_name
+  }
+}

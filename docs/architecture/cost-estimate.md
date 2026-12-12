@@ -8,9 +8,9 @@ Sizing input: **assumption** from [sizing-assumptions.md](sizing-assumptions.md)
 | Environment | USD / month (on-demand) |
 |---|---:|
 | Production | ~1,170 |
-| Staging | ~370 |
+| Staging | ~450 |
 | Security baseline, all alotempo accounts (GuardDuty, Security Hub, Config, CloudTrail storage) | ~60 |
-| **Total** | **~1,600** |
+| **Total** | **~1,680** |
 
 After usage is stable (about 3 months after go-live), a 1-year Compute Savings Plan plus an RDS reserved instance typically cuts compute and database cost by roughly 25–30%, to about **1,200/month**. That is an owner decision at that time.
 
@@ -33,17 +33,17 @@ At the assumed size this is about 40 USD per concurrent agent per month for infr
 | S3 + cross-region backup copies (eu-west-1) | small at start | | 17 |
 | | | **Production total** | **~1,170** |
 
-## Staging (1 Availability Zone, same architecture, smallest sizes)
+## Staging (2 Availability Zones for data, same architecture, smallest sizes)
 
 | Item | USD/month |
 |---|---:|
 | Fargate (one task per service, 2 vCPU / 4 GB total) | 66 |
-| RDS db.t4g.medium single-AZ + 50 GB | 61 |
-| ElastiCache cache.t4g.small | 21 |
+| RDS db.t4g.medium Multi-AZ + 50 GB (ADR-0022) | 122 |
+| ElastiCache 2 × cache.t4g.small (ADR-0022) | 42 |
 | Media 3 × c7g.medium + EBS | 99 |
 | Public IPv4, 1 NAT, ALB | 85 |
 | CloudWatch, KMS, Secrets, data transfer | 40 |
-| **Staging total** | **~370** |
+| **Staging total** | **~450** |
 
 ## Not included (separate bills or later decisions)
 - Telephony carrier minutes and phone numbers (pass-through to tenants).
@@ -55,5 +55,5 @@ At the assumed size this is about 40 USD per concurrent agent per month for infr
 
 ## Spending sequence
 1. Now: Organization units, accounts and guardrail policies (no cost).
-2. Staging environment (~370/month) once approved.
+2. Staging environment (~450/month; ~370 before ADR-0022 made its data tier Multi-AZ) once approved.
 3. Production (~1,170/month + security baseline) shortly before Omnipulse go-live.
