@@ -12,7 +12,7 @@ Gelecekteki alotempo.com tanıtım sitesi için geliştirme sırasında biriktir
 | [research/](research/) | Inspiration research (competitor and reference sites). Structure and themes only, never copied text. First review: [CX outsourcer websites, 2026-12-12](research/2026-12-12-cx-outsourcer-websites.md). |
 | [imagery/](imagery/) | Art direction and image prompts for ElevenLabs generation (text only until the site build). |
 
-Themes: [security and trust](notes/security-and-trust.md) · [privacy and EU data residency](notes/privacy-and-data-residency.md) · [agent experience and dignity](notes/agent-experience.md) · [voice quality and channels](notes/voice-and-channels.md) · [white label and tenant control](notes/white-label.md) · [reliability and operations](notes/reliability-and-operations.md) · [AI](notes/ai.md) · [brand and design](notes/brand-and-design.md)
+Themes: [security and trust](notes/security-and-trust.md) · [privacy and EU data residency](notes/privacy-and-data-residency.md) · [agent experience and dignity](notes/agent-experience.md) · [voice quality and channels](notes/voice-and-channels.md) · [white label and tenant control](notes/white-label.md) · [reliability and operations](notes/reliability-and-operations.md) · [AI](notes/ai.md) · [brand and design](notes/brand-and-design.md) · [pricing and transparency](notes/pricing-and-transparency.md)
 
 ## How to write a note · Not nasıl yazılır
 
