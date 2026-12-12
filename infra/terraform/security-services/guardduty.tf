@@ -32,7 +32,7 @@ resource "aws_guardduty_member" "alotempo" {
   depends_on                 = [aws_guardduty_organization_configuration.this]
 
   lifecycle {
-    ignore_changes = [email, invite]
+    ignore_changes = [email, invite, disable_email_notification]
   }
 }
 
