@@ -34,3 +34,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0028](0028-marketing-notes-habit.md) | Capture publishable marketing notes during development | accepted |
 | [0029](0029-platform-brand-identity.md) | Platform brand identity: logo, typeface and brand bundle | accepted |
 | [0030](0030-production-release-pipeline.md) | Production release pipeline with owner approval | accepted |
+| [0031](0031-ai-voice-agents-platform.md) | AI voice agents platform and tenant-authored agents | proposed |
