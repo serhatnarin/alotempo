@@ -3,6 +3,8 @@ module "security" {
   providers    = { aws = aws.security }
   account_name = "security"
   ci_role_arn  = var.ci_role_arn
+
+  organization_read_access = true
 }
 
 module "log_archive" {

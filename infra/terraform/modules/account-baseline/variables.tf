@@ -23,3 +23,9 @@ variable "workload_services" {
     "secretsmanager", "ses", "sns", "sqs", "ssm", "ssmmessages", "sts", "xray", "servicediscovery",
   ]
 }
+
+variable "organization_read_access" {
+  description = "Let the deploy role read the organization (only the security account, which administers organization-wide security services)."
+  type        = bool
+  default     = false
+}

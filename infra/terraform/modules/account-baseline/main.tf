@@ -175,3 +175,24 @@ resource "aws_iam_role_policy" "deploy_iam" {
   role   = aws_iam_role.deploy.id
   policy = data.aws_iam_policy_document.deploy_iam.json
 }
+
+# The security account is delegated administrator for GuardDuty, Security
+# Hub, CloudTrail, Config and Access Analyzer (ADR-0026). Those services need
+# the caller to read the organization's structure; PowerUserAccess excludes
+# it. Read-only: no Organizations change is possible from a member account.
+data "aws_iam_policy_document" "deploy_organization_read" {
+  count = var.organization_read_access ? 1 : 0
+
+  statement {
+    sid       = "ReadOrganizationStructure"
+    actions   = ["organizations:Describe*", "organizations:List*"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "deploy_organization_read" {
+  count  = var.organization_read_access ? 1 : 0
+  name   = "organization-read"
+  role   = aws_iam_role.deploy.id
+  policy = data.aws_iam_policy_document.deploy_organization_read[0].json
+}
