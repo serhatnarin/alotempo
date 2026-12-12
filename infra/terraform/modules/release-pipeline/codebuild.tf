@@ -22,12 +22,14 @@ data "aws_iam_policy_document" "codebuild_trust" {
 }
 
 locals {
-  runner_repository_arn = "arn:${local.partition}:ecr:${local.region}:${local.account_id}:repository/alotempo/release-runner"
-  platform_parameters   = "arn:${local.partition}:ssm:${local.region}:${local.account_id}:parameter/alotempo/${var.name}/platform/*"
-  cluster_arn           = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:cluster/alotempo-${var.name}"
-  service_arns          = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service/alotempo-${var.name}/*"
-  task_definition_arns  = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:task-definition/alotempo-${var.name}-*:*"
-  workload_role_arns    = "arn:${local.partition}:iam::${local.account_id}:role/alotempo/alotempo-${var.name}-*"
+  runner_repository_arn   = "arn:${local.partition}:ecr:${local.region}:${local.account_id}:repository/alotempo/release-runner"
+  platform_parameters     = "arn:${local.partition}:ssm:${local.region}:${local.account_id}:parameter/alotempo/${var.name}/platform/*"
+  cluster_arn             = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:cluster/alotempo-${var.name}"
+  service_arns            = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service/alotempo-${var.name}/*"
+  task_definition_arns    = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:task-definition/alotempo-${var.name}-*:*"
+  service_deployment_arns = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-deployment/alotempo-${var.name}/*"
+  service_revision_arns   = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-revision/alotempo-${var.name}/*"
+  workload_role_arns      = "arn:${local.partition}:iam::${local.account_id}:role/alotempo/alotempo-${var.name}-*"
 }
 
 # What both builds need: the runner image, the bundle and artefacts, the
@@ -99,14 +101,12 @@ data "aws_iam_policy_document" "build_common" {
   }
 
   # The AWS provider waits for steady state through the service deployment
-  # APIs, which are authorised against deployment and revision ARNs.
+  # APIs, which ECS authorises against the service AND the deployment or
+  # revision ARN.
   statement {
-    sid     = "ReadWorkloadServiceDeployments"
-    actions = ["ecs:DescribeServiceDeployments", "ecs:DescribeServiceRevisions"]
-    resources = [
-      "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-deployment/alotempo-${var.name}/*",
-      "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-revision/alotempo-${var.name}/*",
-    ]
+    sid       = "ReadWorkloadServiceDeployments"
+    actions   = ["ecs:DescribeServiceDeployments", "ecs:DescribeServiceRevisions"]
+    resources = [local.service_arns, local.service_deployment_arns, local.service_revision_arns]
   }
 
   # These describe calls have no resource-level permissions in AWS.
@@ -114,7 +114,7 @@ data "aws_iam_policy_document" "build_common" {
     sid = "DescribeWithoutResourceScope"
     actions = [
       "ecs:DescribeTaskDefinition",
-      "ec2:DescribeSubnets", "ec2:DescribeSecurityGroups", "ec2:DescribeVpcs",
+      "ec2:DescribeSubnets", "ec2:DescribeSecurityGroups", "ec2:DescribeVpcs", "ec2:DescribeNetworkInterfaces",
       "logs:DescribeLogGroups",
     ]
     resources = ["*"]
@@ -141,6 +141,13 @@ data "aws_iam_policy_document" "apply_changes" {
       variable = "ecs:cluster"
       values   = [local.cluster_arn]
     }
+  }
+
+  # The provider rolls a deployment back when an apply is interrupted.
+  statement {
+    sid       = "StopWorkloadServiceDeployments"
+    actions   = ["ecs:StopServiceDeployment"]
+    resources = [local.service_arns, local.service_deployment_arns]
   }
 
   # ecs:TagResource and ecs:UntagResource do not carry the ecs:cluster
