@@ -19,8 +19,7 @@ resource "aws_guardduty_organization_configuration" "this" {
 # invitations for them. The provider reports an enabled member as
 # invite = true and would disassociate it to reconcile invite = false, and
 # a replacement reuses the stored invite value, so invite is set for the
-# first creation only and ignored afterwards. The members were associated
-# by earlier applies and are adopted here by import.
+# first creation only and ignored afterwards.
 resource "aws_guardduty_member" "alotempo" {
   provider                   = aws.security
   for_each                   = local.guardduty_member_ids
@@ -33,26 +32,6 @@ resource "aws_guardduty_member" "alotempo" {
 
   lifecycle {
     ignore_changes = [email, invite, disable_email_notification]
-  }
-}
-
-import {
-  for_each = local.guardduty_member_ids
-  to       = aws_guardduty_member.alotempo[each.key]
-  id       = "${aws_guardduty_detector.admin.id}:${each.value}"
-}
-
-removed {
-  from = aws_guardduty_member.this
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = terraform_data.guardduty_membership
-  lifecycle {
-    destroy = false
   }
 }
 

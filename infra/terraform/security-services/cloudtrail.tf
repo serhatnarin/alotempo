@@ -145,17 +145,3 @@ resource "aws_cloudtrail" "this" {
     aws_sns_topic_policy.trail_notices,
   ]
 }
-
-# The trail first created from the security account is the same trail (the
-# management account owns it either way): keep it, and manage it from here.
-removed {
-  from = aws_cloudtrail.organization
-  lifecycle {
-    destroy = false
-  }
-}
-
-import {
-  to = aws_cloudtrail.this
-  id = local.trail_arn
-}
