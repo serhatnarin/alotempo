@@ -1,0 +1,9 @@
+{
+  "name": "alotempo-brand-tools",
+  "private": true,
+  "type": "module",
+  "description": "Rasteriser for the alotempo brand bundle (render.mjs).",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

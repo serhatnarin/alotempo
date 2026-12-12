@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Platform brand bundle (`brand/`) and ADR-0029: hand-built vector logo with small optical sizes, lockups, mono and reversed versions, favicons and web manifest, app-store and Android adaptive icons, social and e-mail images, CMYK print masters, animated SVG and Lottie with video renders, Plus Jakarta Sans as the brand typeface, and a reproducible generator.
 - Content-inspiration review of the largest CX outsourcers' websites (`docs/marketing/research/`).
 - Marketing notes (`docs/marketing/`): structure, status model, imagery rules, and first notes harvested from ADR-0001 to ADR-0027 and the rulebook.
 - ADR-0028 and rulebook 1.1: marketing notes habit; publishable content is captured in `docs/marketing/` during development.

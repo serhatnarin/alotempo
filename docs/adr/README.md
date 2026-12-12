@@ -32,3 +32,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0026](0026-security-services.md) | Organization security services administered from the security account | accepted |
 | [0027](0027-human-access-identity-center.md) | Human access to AWS through IAM Identity Center | accepted |
 | [0028](0028-marketing-notes-habit.md) | Capture publishable marketing notes during development | accepted |
+| [0029](0029-platform-brand-identity.md) | Platform brand identity: logo, typeface and brand bundle | accepted |

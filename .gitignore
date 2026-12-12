@@ -29,3 +29,8 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+
+# Brand build scratch and tooling installs
+brand/build/
+brand/tools/node_modules/
+__pycache__/
