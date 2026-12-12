@@ -67,6 +67,21 @@ data "aws_iam_policy_document" "production_approver" {
       "arn:aws:codepipeline:${var.home_region}:${local.accounts["production"]}:${var.production_pipeline_prefix}*",
     ]
   }
+
+  # The approver reads the plan being approved in the plan build's log.
+  statement {
+    sid       = "ReadThePlanToApprove"
+    actions   = ["codebuild:BatchGetBuilds", "codebuild:ListBuildsForProject"]
+    resources = ["arn:aws:codebuild:${var.home_region}:${local.accounts["production"]}:project/${var.production_pipeline_prefix}*"]
+  }
+
+  statement {
+    sid     = "ReadPlanLogs"
+    actions = ["logs:GetLogEvents", "logs:FilterLogEvents"]
+    resources = [
+      "arn:aws:logs:${var.home_region}:${local.accounts["production"]}:log-group:/alotempo/production/release/plan:*",
+    ]
+  }
 }
 
 resource "aws_ssoadmin_permission_set_inline_policy" "production_approver" {
