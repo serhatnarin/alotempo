@@ -3,8 +3,8 @@ variable "account_name" {
   type        = string
 }
 
-variable "github_oidc_subject" {
-  description = "Exact GitHub OIDC subject allowed to assume the deploy role (immutable-ID form, main branch)."
+variable "ci_role_arn" {
+  description = "Management-account CI role allowed to assume the deploy role (ADR-0020)."
   type        = string
 }
 

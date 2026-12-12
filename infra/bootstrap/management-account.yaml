@@ -318,7 +318,9 @@ Resources:
               - Sid: EnterAlotempoMemberAccountsOnly
                 Effect: Allow
                 Action: [sts:AssumeRole, sts:TagSession]
-                Resource: !Sub "arn:${AWS::Partition}:iam::*:role/${MemberBootstrapRoleName}"
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:iam::*:role/${MemberBootstrapRoleName}"
+                  - !Sub "arn:${AWS::Partition}:iam::*:role/alotempo-terraform-deploy"
                 Condition:
                   StringEquals:
                     "aws:ResourceOrgID": !Ref OrganizationId

@@ -4,10 +4,10 @@ variable "home_region" {
   default     = "eu-central-1"
 }
 
-variable "github_oidc_subject" {
-  description = "GitHub OIDC subject (immutable IDs, main branch) trusted by every deploy role (ADR-0020)."
+variable "ci_role_arn" {
+  description = "Management-account CI role (ADR-0020), the only principal allowed to assume deploy roles."
   type        = string
-  default     = "repo:serhatnarin@4801794/alotempo@1493516047:ref:refs/heads/main"
+  default     = "arn:aws:iam::135263545238:role/alotempo-github-terraform-management"
 }
 
 variable "bootstrap_role_name" {

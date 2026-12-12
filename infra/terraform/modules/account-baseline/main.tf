@@ -29,28 +29,16 @@ resource "aws_ec2_instance_metadata_defaults" "this" {
   instance_metadata_tags      = "disabled"
 }
 
-# --- GitHub OIDC -------------------------------------------------------------
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-}
-
+# --- Who may deploy ---------------------------------------------------------
+# Only the management-account CI role (itself reachable only from main of the
+# alotempo repository via GitHub OIDC, ADR-0020) may assume the deploy role.
+# Terraform state stays in the management account's state bucket.
 data "aws_iam_policy_document" "deploy_trust" {
   statement {
-    actions = ["sts:AssumeRoleWithWebIdentity"]
+    actions = ["sts:AssumeRole", "sts:TagSession"]
     principals {
-      type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-    condition {
-      test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
-      values   = [var.github_oidc_subject]
+      type        = "AWS"
+      identifiers = [var.ci_role_arn]
     }
   }
 }
@@ -172,7 +160,7 @@ data "aws_iam_policy_document" "deploy_iam" {
 
 resource "aws_iam_role" "deploy" {
   name                 = local.deploy_role
-  description          = "GitHub Actions (main of alotempo) deploys alotempo-${var.account_name} with Terraform."
+  description          = "CI (main of alotempo, via the management CI role) deploys alotempo-${var.account_name} with Terraform."
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
   max_session_duration = 3600
 }

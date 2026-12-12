@@ -15,11 +15,11 @@ The four alotempo member accounts (security 845037329623, log-archive 8739715870
 Stack `infra/terraform/account-baseline` (run from the management CI role through the bootstrap role) sets, in every member account:
 
 - EBS encryption by default, S3 account-level public access block, IMDSv2 required by default.
-- A GitHub OIDC provider and the role `alotempo-terraform-deploy`, trusted only for the immutable-ID subject of `main` (ADR-0020).
+- The role `alotempo-terraform-deploy`, assumable only by the management CI role `alotempo-github-terraform-management` (itself reachable only from `main` through GitHub OIDC, ADR-0020). No identity provider exists in member accounts, and all Terraform state stays in the management state bucket (one key per stack), so no workload account holds state or federation trust.
 - The deploy role has AWS `PowerUserAccess` (no IAM, Organizations or account administration) plus a scoped IAM policy: it may create roles only under the `/alotempo/` path and only with the permissions boundary `alotempo-workload-boundary` attached; it may pass only `/alotempo/` roles.
 - The boundary caps every workload role to the AWS services alotempo runs on (ECS, ECR, EC2, RDS, ElastiCache, S3, KMS, Secrets Manager, SSM, CloudWatch, SES, SNS, SQS, Bedrock and related), denies creating users, keys and identity providers, and denies changing the boundary, the deploy role or the bootstrap role.
 
-Environment stacks (staging, production) run as `alotempo-terraform-deploy` in their own account; the bootstrap role is used only by the baseline stack.
+Environment stacks (staging, production) run as the management CI role and enter their account as `alotempo-terraform-deploy`; the bootstrap role is used only by the baseline stack.
 
 ### Consequences
 - Good: no administrator credentials in routine deployments; no privilege escalation through IAM; identical, reviewable baseline in every account.
