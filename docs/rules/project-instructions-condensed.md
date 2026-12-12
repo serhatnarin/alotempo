@@ -48,4 +48,4 @@ TR+EN from day one (ICU, Turkish casing İ/ı), RTL-ready. Metric/SI units only;
 Short brandable .com via owner's Cloudflare, easy in TR+EN; buy only with approval.
 
 ## Open items (do not guess)
-Owning company (Omnipulse Ltd / SellTickets / new), relation to Omnipulse CRM on Cloudflare Workers vs this Laravel/AWS stack, Forge vs full IaC, media stack and carriers, launch countries, retention defaults.
+Carriers, launch countries, retention defaults, commercial model (see 90-open-items.md). Decided 2026-12-12: owner SellTickets Ltd, Omnipulse = tenant #1; Omnipulse CRM integrated via API; hosting and media stack per ADRs.
