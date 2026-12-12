@@ -137,7 +137,7 @@ resource "aws_cloudtrail" "this" {
   kms_key_id                    = module.log_archive.kms_key_arn
   cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.trail_copy.arn}:*"
   cloud_watch_logs_role_arn     = aws_iam_role.trail_copy.arn
-  sns_topic_name                = aws_sns_topic.trail_notices.arn
+  sns_topic_name                = aws_sns_topic.trail_notices.name
 
   depends_on = [
     aws_iam_service_linked_role.cloudtrail,
