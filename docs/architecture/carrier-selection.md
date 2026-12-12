@@ -2,6 +2,11 @@
 
 Status: **owner chose Twilio as the initial single carrier on 2026-12-12 ([ADR-0032](../adr/0032-initial-carrier-twilio.md)); this wholesale plan is the option to revisit once the app is approved.** Prices are public list prices read on 2026-12-12 and engineering estimates; binding numbers come only from carrier quotes. Not legal advice: telemarketing scope per country needs counsel.
 
+## Onboarding status (2026-12-12)
+- Twilio (initial carrier, ADR-0032): account upgraded; buying numbers and creating SIP trunks wait for Twilio's compliance profile review (submitted, expected around 14 December).
+- Telnyx (backup and long-term carrier): account created; Verified level, needed for international and AI calling, in progress, including a review of the AI voice use case.
+- Grey-route ("less regulated") carriers are excluded: spam flagging, toll-fraud exposure and breach of caller-ID rules.
+
 ## Inputs
 - Owner, 2026-12-12: about 30 agents, 6 to 8 hours a day; destinations mostly Spanish-speaking countries in South America and Europe, then GCC (no WhatsApp calling there, so PSTN), English-speaking countries and Türkiye.
 - Derived: about 200,000 to 280,000 connected minutes a month ([sizing-assumptions.md](sizing-assumptions.md)).
