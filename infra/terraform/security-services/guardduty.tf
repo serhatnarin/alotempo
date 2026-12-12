@@ -17,10 +17,11 @@ resource "aws_guardduty_organization_configuration" "this" {
 
 # Organization members can only be (re)associated with CreateMembers, which
 # Terraform calls on create. Bumping this generation replaces the members,
-# for example after an association was lost; generation 2 restores the
-# members that an earlier apply disassociated.
+# for example after an association was lost. Generation 3 restores the
+# members that earlier applies disassociated or left invited but not
+# enabled.
 resource "terraform_data" "guardduty_membership" {
-  input = 2
+  input = 3
 }
 
 resource "aws_guardduty_member" "this" {
