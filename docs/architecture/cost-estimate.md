@@ -1,20 +1,20 @@
 # AWS cost estimate (Milestone 0 baseline)
 
 Date: 2026-12-12 · Prices: AWS public price list, EU (Frankfurt) `eu-central-1`, on-demand, USD, downloaded 2026-12-12 · 730 hours/month.
-Sizing input: **assumption** from [sizing-assumptions.md](sizing-assumptions.md) (Omnipulse 40 concurrent agents, 60 peak calls), not owner-confirmed.
+Sizing input: [sizing-assumptions.md](sizing-assumptions.md). Omnipulse has about 30 agents working 6 to 8 hours a day (owner, 2026-12-12); peak concurrency (up to 30 agents, 45 calls) is still an assumption. Revised 2026-12-12 from the earlier 40-agent assumption: only voice data transfer changed.
 
 ## Summary
 
 | Environment | USD / month (on-demand) |
 |---|---:|
-| Production | ~1,170 |
+| Production | ~1,165 |
 | Staging | ~450 |
 | Security baseline, all alotempo accounts (GuardDuty, Security Hub, Config, CloudTrail storage) | ~60 |
-| **Total** | **~1,680** |
+| **Total** | **~1,675** |
 
 After usage is stable (about 3 months after go-live), a 1-year Compute Savings Plan plus an RDS reserved instance typically cuts compute and database cost by roughly 25–30%, to about **1,200/month**. That is an owner decision at that time.
 
-At the assumed size this is about 40 USD per concurrent agent per month for infrastructure; cost grows much more slowly than agent count.
+For Omnipulse's 30 agents this is about 55 USD per agent per month for production infrastructure. The figure falls as tenants are added, because production runs at its high-availability floor and cost grows much more slowly than agent count.
 
 ## Production (2 Availability Zones)
 
@@ -27,11 +27,11 @@ At the assumed size this is about 40 USD per concurrent agent per month for infr
 | Public IPv4 | 6 media + 3 load balancer + 2 NAT | 0.005 /h each | 40 |
 | NAT gateways | 2 (one per AZ) + ~50 GB processed | 0.052 /h; 0.052 /GB | 79 |
 | Application Load Balancer | 1 + ~2 LCU | 0.030 /h; 0.008 /LCU-h | 34 |
-| Data transfer out | ~300 GB (voice ≈ 250 GB at 40 agents) | 0.09 /GB | 27 |
+| Data transfer out | ~240 GB (voice ≈ 190 GB at 30 agents) | 0.09 /GB | 22 |
 | CloudWatch | ~30 GB logs, ~100 custom metrics, alarms | 0.63 /GB; 0.30 /metric | 55 |
 | KMS + Secrets Manager | ~10 keys, ~20 secrets | 1.00 /key; 0.40 /secret | 18 |
 | S3 + cross-region backup copies (eu-west-1) | small at start | | 17 |
-| | | **Production total** | **~1,170** |
+| | | **Production total** | **~1,165** |
 
 ## Staging (2 Availability Zones for data, same architecture, smallest sizes)
 
@@ -56,4 +56,4 @@ At the assumed size this is about 40 USD per concurrent agent per month for infr
 ## Spending sequence
 1. Now: Organization units, accounts and guardrail policies (no cost).
 2. Staging environment (~450/month; ~370 before ADR-0022 made its data tier Multi-AZ) once approved.
-3. Production (~1,170/month + security baseline) shortly before Omnipulse go-live.
+3. Production (~1,165/month + security baseline) shortly before Omnipulse go-live.
