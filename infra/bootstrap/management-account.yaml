@@ -9,9 +9,12 @@ Description: >-
 Parameters:
   GitHubRepository:
     Type: String
-    Default: serhatnarin/alotempo
-    AllowedPattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
-    Description: owner/name of the GitHub repository allowed to use the role.
+    Default: serhatnarin@4801794/alotempo@1493516047
+    AllowedPattern: "^[A-Za-z0-9_.-]+@[0-9]+/[A-Za-z0-9_.-]+@[0-9]+$"
+    Description: >-
+      Repository as it appears in GitHub's OIDC subject claim, which uses immutable
+      IDs (owner@ownerId/repo@repoId), so a renamed or re-created repository with
+      the same name can never obtain the role.
   CreateGitHubOidcProvider:
     Type: String
     Default: "true"

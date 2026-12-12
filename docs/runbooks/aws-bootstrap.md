@@ -32,10 +32,11 @@ This only makes the feature available; AWS attaches its default allow-all policy
 Changes to `management-account.yaml` are applied by the owner (or Claude acting in the owner's console session) with:
 
 ```
-aws cloudformation deploy --region eu-central-1 --stack-name alotempo-bootstrap --template-file management-account.yaml --capabilities CAPABILITY_NAMED_IAM --tags project=alotempo
+aws cloudformation deploy --region eu-central-1 --stack-name alotempo-bootstrap --template-file management-account.yaml --capabilities CAPABILITY_NAMED_IAM --tags project=alotempo \
+  --parameter-overrides GitHubRepository=serhatnarin@4801794/alotempo@1493516047
 ```
 
-Verify the file's SHA-256 against the committed version before deploying. The CI role can never change this stack (it has no CloudFormation or IAM write permissions) by design.
+`deploy` reuses the previous value of any parameter not overridden, so pass changed parameters explicitly. Verify the file's SHA-256 against the committed version before deploying. The CI role can never change this stack (it has no CloudFormation or IAM write permissions) by design.
 
 ## Rollback
 Delete the stack. The state bucket, KMS key and OIDC provider are retained on purpose (state must never be lost); delete them manually only after Terraform has destroyed everything it manages.
