@@ -1,0 +1,4 @@
+# Owners must review changes to security-critical paths (see docs/rules/01-workflow.md).
+*                 @serhatnarin
+/docs/rules/      @serhatnarin
+/docs/adr/        @serhatnarin

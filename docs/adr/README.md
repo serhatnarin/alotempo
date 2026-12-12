@@ -1,0 +1,24 @@
+# Architecture Decision Records
+
+Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes the old one.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-repository-and-documentation-layout.md) | Repository and documentation layout | accepted |
+| [0002](0002-cloud-accounts-and-ownership.md) | Cloud accounts and ownership | proposed |
+| [0003](0003-application-hosting.md) | Application hosting | accepted |
+| [0004](0004-database-engine-and-version.md) | Database engine and version | accepted |
+| [0005](0005-tenancy-model.md) | Tenancy model | accepted |
+| [0006](0006-media-and-sip-stack.md) | Media and SIP stack | accepted |
+| [0007](0007-call-control-and-acd-service.md) | Call control and ACD service | accepted |
+| [0008](0008-turn-provider.md) | TURN provider | proposed |
+| [0009](0009-front-end-stack.md) | Front-end stack | accepted |
+| [0010](0010-real-time-updates.md) | Real-time updates | accepted |
+| [0011](0011-queues.md) | Queues | accepted |
+| [0012](0012-billing-ledger.md) | Billing ledger | accepted |
+| [0013](0013-zoho-books-integration.md) | Zoho Books integration | accepted |
+| [0014](0014-whatsapp-integration.md) | WhatsApp integration | accepted |
+| [0015](0015-ai-provider-abstraction.md) | AI provider abstraction | accepted |
+| [0016](0016-observability-backend.md) | Observability backend | proposed |
+| [0017](0017-mobile-stack.md) | Mobile stack | accepted |
+| [0018](0018-identity.md) | Identity | accepted |
