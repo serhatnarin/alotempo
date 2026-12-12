@@ -1,0 +1,210 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  alotempo bootstrap for the SellTickets Ltd AWS Organization management account.
+  Creates the encrypted Terraform state store and one keyless (OIDC) role that only
+  the main branch of the alotempo GitHub repository can use. The role can manage the
+  Organization and alotempo member accounts only; it has no access to EC2, RDS or any
+  other workload already running in this account. See docs/runbooks/aws-bootstrap.md.
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: serhatnarin/alotempo
+    AllowedPattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    Description: owner/name of the GitHub repository allowed to use the role.
+  CreateGitHubOidcProvider:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >-
+      Set to false only if this account already has an IAM identity provider for
+      token.actions.githubusercontent.com (the stack then reuses it).
+  OrganizationId:
+    Type: String
+    Default: o-1i50ahzuh6
+    AllowedPattern: "^o-[a-z0-9]{10,32}$"
+    Description: ID of the SellTickets AWS Organization.
+  MemberBootstrapRoleName:
+    Type: String
+    Default: alotempo-bootstrap-admin
+    Description: Role name Terraform sets when it creates alotempo member accounts.
+
+Conditions:
+  CreateOidc: !Equals [!Ref CreateGitHubOidcProvider, "true"]
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateOidc
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      Tags:
+        - { Key: project, Value: alotempo }
+        - { Key: managed-by, Value: cloudformation-bootstrap }
+
+  StateKey:
+    Type: AWS::KMS::Key
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Description: alotempo Terraform state encryption
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountAdministration
+            Effect: Allow
+            Principal: { AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root" }
+            Action: "kms:*"
+            Resource: "*"
+      Tags:
+        - { Key: project, Value: alotempo }
+
+  StateKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/alotempo-terraform-state
+      TargetKeyId: !Ref StateKey
+
+  StateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "alotempo-tfstate-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration: { Status: Enabled }
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt StateKey.Arn
+            BucketKeyEnabled: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-state-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 365 }
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
+      Tags:
+        - { Key: project, Value: alotempo }
+
+  StateBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StateBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt StateBucket.Arn
+              - !Sub "${StateBucket.Arn}/*"
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+          - Sid: DenyOldTls
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt StateBucket.Arn
+              - !Sub "${StateBucket.Arn}/*"
+            Condition: { NumericLessThan: { "s3:TlsVersion": "1.2" } }
+
+  TerraformRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: alotempo-github-terraform-management
+      Description: Used only by GitHub Actions on the main branch of the alotempo repository.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${GitHubRepository}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: terraform-state
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketVersioning]
+                Resource: !GetAtt StateBucket.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${StateBucket.Arn}/*"
+              - Effect: Allow
+                Action: [kms:Encrypt, kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
+                Resource: !GetAtt StateKey.Arn
+        - PolicyName: organization-management
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ManageOrganizationStructureAndAccounts
+                Effect: Allow
+                Action: ["organizations:*", "account:*"]
+                Resource: "*"
+              - Sid: NeverDestroyTheOrganization
+                Effect: Deny
+                Action: [organizations:DeleteOrganization, organizations:LeaveOrganization]
+                Resource: "*"
+              - Sid: DelegateSecurityServicesToSecurityAccount
+                Effect: Allow
+                Action:
+                  - cloudtrail:RegisterOrganizationDelegatedAdmin
+                  - cloudtrail:DeregisterOrganizationDelegatedAdmin
+                  - guardduty:EnableOrganizationAdminAccount
+                  - guardduty:DisableOrganizationAdminAccount
+                  - guardduty:ListOrganizationAdminAccounts
+                  - securityhub:EnableOrganizationAdminAccount
+                  - securityhub:DisableOrganizationAdminAccount
+                  - securityhub:ListOrganizationAdminAccounts
+                  - inspector2:EnableDelegatedAdminAccount
+                  - inspector2:DisableDelegatedAdminAccount
+                  - inspector2:ListDelegatedAdminAccounts
+                  - access-analyzer:ListAnalyzers
+                  - config:DescribeConfigurationRecorders
+                Resource: "*"
+              - Sid: ServiceLinkedRolesForOrganizationServices
+                Effect: Allow
+                Action: [iam:CreateServiceLinkedRole, iam:GetRole]
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/*"
+              - Sid: HumanAccessThroughIdentityCenter
+                Effect: Allow
+                Action: ["sso:*", "identitystore:*"]
+                Resource: "*"
+              - Sid: EnterAlotempoMemberAccountsOnly
+                Effect: Allow
+                Action: [sts:AssumeRole, sts:TagSession]
+                Resource: !Sub "arn:${AWS::Partition}:iam::*:role/${MemberBootstrapRoleName}"
+                Condition:
+                  StringEquals:
+                    "aws:ResourceOrgID": !Ref OrganizationId
+      Tags:
+        - { Key: project, Value: alotempo }
+
+Outputs:
+  TerraformRoleArn:
+    Description: Role ARN for the GitHub Actions workflow
+    Value: !GetAtt TerraformRole.Arn
+  StateBucketName:
+    Value: !Ref StateBucket
+  StateKeyArn:
+    Value: !GetAtt StateKey.Arn

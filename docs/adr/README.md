@@ -23,3 +23,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0017](0017-mobile-stack.md) | Mobile stack | accepted |
 | [0018](0018-identity.md) | Identity | accepted |
 | [0019](0019-tenant-white-label-branding.md) | Tenant white-label branding | accepted |
+| [0020](0020-ci-access-to-aws.md) | CI access to AWS and the production approval gate | accepted |

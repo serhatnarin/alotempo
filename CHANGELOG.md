@@ -7,3 +7,4 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - Engineering vault (`docs/`): rulebook, Phase 0 documents, ADR-0001 to ADR-0018, sizing assumptions.
 - ADR-0019: tenant white-label branding (brand kit, custom hostnames, tenant e-mail domains).
+- ADR-0020 and AWS bootstrap template (`infra/bootstrap/`) with runbook: keyless GitHub OIDC access, encrypted Terraform state.

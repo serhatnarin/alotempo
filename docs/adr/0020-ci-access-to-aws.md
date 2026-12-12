@@ -1,0 +1,28 @@
+---
+status: accepted
+date: 2026-12-12
+deciders: Claude (engineering authority delegated by the owner, Serhat Narin, 2026-12-12)
+---
+
+# ADR-0020: CI access to AWS and the production approval gate
+
+## Context and problem statement
+
+Infrastructure is managed by Terraform run from GitHub Actions (ADR-0003). The AWS account already hosts other SellTickets workloads (EC2, PostgreSQL) that alotempo must never affect (ADR-0002). Long-lived AWS access keys are forbidden (03-security).
+
+## Decision outcome
+
+- GitHub Actions authenticates to AWS with OIDC (`token.actions.githubusercontent.com`); no access keys exist anywhere.
+- Management account: one role, `alotempo-github-terraform-management`, trusted only for `repo:serhatnarin/alotempo:ref:refs/heads/main`. Its permissions are limited to AWS Organizations, account settings, IAM Identity Center, delegating security services, and assuming `alotempo-bootstrap-admin` in accounts of organization `o-1i50ahzuh6`. It has no workload permissions, so other projects in the management account are untouchable.
+- Terraform creates each alotempo member account with the role name `alotempo-bootstrap-admin`, then creates least-privilege per-account plan and apply roles and stops using the bootstrap role for routine work.
+- Terraform state: S3 bucket `alotempo-tfstate-135263545238-eu-central-1`, SSE-KMS with rotation, versioned, TLS 1.2+ only, S3 native lock files.
+- Bootstrap is CloudFormation, deployed once by the owner (runbook `docs/runbooks/aws-bootstrap.md`).
+
+### Production approval gate (open, owner choice before production exists)
+GitHub "required reviewers" on environments is only available for private repositories on GitHub Enterprise Cloud. Until production exists, nothing customer-facing is deployed. Before the production account receives workloads, the owner chooses between:
+1. GitHub Enterprise Cloud for the SellTickets organisation (required reviewers, audit log streaming), or
+2. a manual-approval step outside GitHub (for example an AWS CodePipeline approval that only the owner's Identity Center user can grant).
+
+### Consequences
+- Good: no stored credentials; blast radius limited to alotempo; every change is traceable to a commit on `main`.
+- Bad: if the repository moves to a SellTickets GitHub organisation, the trust condition must be updated in the same change.
