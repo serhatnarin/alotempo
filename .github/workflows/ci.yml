@@ -156,6 +156,12 @@ jobs:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
           aws-region: eu-central-1
+      - name: Load the Cloudflare API token (masked, never written to disk by Terraform)
+        run: |
+          set -euo pipefail
+          token="$(aws secretsmanager get-secret-value --secret-id alotempo/ci/cloudflare-api-token --query SecretString --output text)"
+          echo "::add-mask::$token"
+          echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
       - run: terraform init -lockfile=readonly
       - name: Plan
         run: terraform plan -lock-timeout=5m -out=staging.tfplan
@@ -163,6 +169,38 @@ jobs:
         run: terraform show -no-color staging.tfplan >> "$GITHUB_STEP_SUMMARY"
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve staging.tfplan
+      - name: Store the tunnel token in SSM (straight from Cloudflare, never in state or logs)
+        run: |
+          set -euo pipefail
+          account_id="$(terraform output -raw account_id)"
+          cf_account_id="$(terraform output -raw cloudflare_account_id)"
+          tunnel_id="$(terraform output -raw tunnel_id)"
+          parameter="$(terraform output -raw tunnel_token_parameter_name)"
+          key_alias="$(terraform output -raw tunnel_token_kms_key_alias)"
+          token="$(curl -fsS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/cfd_tunnel/${tunnel_id}/token" | jq -r '.result')"
+          echo "::add-mask::$token"
+          test -n "$token" && test "$token" != "null"
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-tunnel-token-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+          AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+          AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_SESSION_TOKEN"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          current="$(aws ssm get-parameter --name "$parameter" --with-decryption --query Parameter.Value --output text 2>/dev/null || true)"
+          if [ "$current" = "$token" ]; then
+            echo "Tunnel token parameter is current."
+          else
+            umask 077
+            value_file="$(mktemp)"
+            printf '%s' "$token" > "$value_file"
+            aws ssm put-parameter --name "$parameter" --type SecureString --key-id "$key_alias" \
+              --value "file://${value_file}" --overwrite > /dev/null
+            rm -f "$value_file"
+            echo "Tunnel token parameter updated."
+          fi
 
   terraform-production:
     name: Terraform plan and apply (production)
@@ -189,6 +227,12 @@ jobs:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
           aws-region: eu-central-1
+      - name: Load the Cloudflare API token (masked, never written to disk by Terraform)
+        run: |
+          set -euo pipefail
+          token="$(aws secretsmanager get-secret-value --secret-id alotempo/ci/cloudflare-api-token --query SecretString --output text)"
+          echo "::add-mask::$token"
+          echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
       - run: terraform init -lockfile=readonly
       - name: Plan
         run: terraform plan -lock-timeout=5m -out=production.tfplan
@@ -196,3 +240,35 @@ jobs:
         run: terraform show -no-color production.tfplan >> "$GITHUB_STEP_SUMMARY"
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve production.tfplan
+      - name: Store the tunnel token in SSM (straight from Cloudflare, never in state or logs)
+        run: |
+          set -euo pipefail
+          account_id="$(terraform output -raw account_id)"
+          cf_account_id="$(terraform output -raw cloudflare_account_id)"
+          tunnel_id="$(terraform output -raw tunnel_id)"
+          parameter="$(terraform output -raw tunnel_token_parameter_name)"
+          key_alias="$(terraform output -raw tunnel_token_kms_key_alias)"
+          token="$(curl -fsS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${cf_account_id}/cfd_tunnel/${tunnel_id}/token" | jq -r '.result')"
+          echo "::add-mask::$token"
+          test -n "$token" && test "$token" != "null"
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-tunnel-token-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+          AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+          AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_SESSION_TOKEN"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          current="$(aws ssm get-parameter --name "$parameter" --with-decryption --query Parameter.Value --output text 2>/dev/null || true)"
+          if [ "$current" = "$token" ]; then
+            echo "Tunnel token parameter is current."
+          else
+            umask 077
+            value_file="$(mktemp)"
+            printf '%s' "$token" > "$value_file"
+            aws ssm put-parameter --name "$parameter" --type SecureString --key-id "$key_alias" \
+              --value "file://${value_file}" --overwrite > /dev/null
+            rm -f "$value_file"
+            echo "Tunnel token parameter updated."
+          fi

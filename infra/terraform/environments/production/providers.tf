@@ -30,3 +30,8 @@ provider "aws" {
     }
   }
 }
+
+# The API token comes from the CLOUDFLARE_API_TOKEN environment variable,
+# which CI reads from Secrets Manager (alotempo/ci/cloudflare-api-token)
+# and masks; it is never in code or state.
+provider "cloudflare" {}

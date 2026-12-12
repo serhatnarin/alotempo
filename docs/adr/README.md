@@ -28,3 +28,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0022](0022-data-tier.md) | Data tier: Multi-AZ everywhere, IAM authentication for Valkey | accepted |
 | [0023](0023-production-approval-gate.md) | Production approval gate in AWS | accepted |
 | [0024](0024-image-registry-and-promotion.md) | Container image registry and staging-to-production promotion | accepted |
+| [0025](0025-web-entry-cloudflare-tunnel.md) | Web entry through Cloudflare Tunnel, no public load balancer | accepted |

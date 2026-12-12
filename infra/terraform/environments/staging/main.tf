@@ -14,3 +14,12 @@ module "environment" {
   cache_node_count                 = 2
   registry_replicate_to_account_id = data.terraform_remote_state.organization.outputs.account_ids["production"]
 }
+
+module "edge" {
+  source = "../../modules/edge"
+
+  name                  = "staging"
+  cloudflare_account_id = var.cloudflare_account_id
+  cloudflare_zone_id    = var.cloudflare_zone_id
+  hostname              = "staging.alotempo.com"
+}
