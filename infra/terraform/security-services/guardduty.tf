@@ -22,7 +22,11 @@ resource "aws_guardduty_member" "this" {
   account_id                 = each.value
   email                      = local.account_emails[each.value]
   disable_email_notification = true
-  depends_on                 = [aws_guardduty_organization_configuration.this]
+  # For organization accounts AWS enables the member directly; invite = true
+  # keeps Terraform from disassociating an enabled member (invite = false
+  # means "not a member" to the provider).
+  invite     = true
+  depends_on = [aws_guardduty_organization_configuration.this]
 
   lifecycle {
     ignore_changes = [email]
@@ -39,8 +43,8 @@ resource "aws_guardduty_detector_feature" "admin" {
   dynamic "additional_configuration" {
     for_each = each.value
     content {
-      name   = additional_configuration.value
-      status = "ENABLED"
+      name   = additional_configuration.value.name
+      status = additional_configuration.value.enabled ? "ENABLED" : "DISABLED"
     }
   }
 }
@@ -55,8 +59,8 @@ resource "aws_guardduty_organization_configuration_feature" "this" {
   dynamic "additional_configuration" {
     for_each = each.value
     content {
-      name        = additional_configuration.value
-      auto_enable = "NEW"
+      name        = additional_configuration.value.name
+      auto_enable = additional_configuration.value.enabled ? "NEW" : "NONE"
     }
   }
 
@@ -86,8 +90,8 @@ resource "aws_guardduty_member_detector_feature" "this" {
   dynamic "additional_configuration" {
     for_each = each.value.extras
     content {
-      name   = additional_configuration.value
-      status = "ENABLED"
+      name   = additional_configuration.value.name
+      status = additional_configuration.value.enabled ? "ENABLED" : "DISABLED"
     }
   }
 

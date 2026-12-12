@@ -23,14 +23,21 @@ variable "audit_retention_days" {
 }
 
 variable "guardduty_features" {
-  description = "GuardDuty protection plans enabled in every alotempo account, with their additional configurations."
-  type        = map(list(string))
+  description = "GuardDuty protection plans enabled in every alotempo account. Additional configurations are listed in the order AWS returns them, so plans stay stable."
+  type = map(list(object({
+    name    = string
+    enabled = bool
+  })))
   default = {
     S3_DATA_EVENTS         = []
     EBS_MALWARE_PROTECTION = []
     RDS_LOGIN_EVENTS       = []
     LAMBDA_NETWORK_LOGS    = []
-    RUNTIME_MONITORING     = ["ECS_FARGATE_AGENT_MANAGEMENT", "EC2_AGENT_MANAGEMENT"]
+    RUNTIME_MONITORING = [
+      { name = "EKS_ADDON_MANAGEMENT", enabled = false },
+      { name = "ECS_FARGATE_AGENT_MANAGEMENT", enabled = true },
+      { name = "EC2_AGENT_MANAGEMENT", enabled = true },
+    ]
   }
 }
 

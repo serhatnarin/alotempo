@@ -145,7 +145,8 @@ resource "aws_cloudtrail" "organization" {
   sns_topic_name                = aws_sns_topic.trail.arn
 
   depends_on = [
-    aws_cloudtrail_organization_delegated_admin_account.this,
+    aws_organizations_delegated_administrator.this,
+    aws_iam_service_linked_role.cloudtrail,
     aws_iam_role_policy.trail_to_logs,
     aws_sns_topic_policy.trail,
   ]

@@ -127,6 +127,18 @@ data "aws_iam_policy_document" "deploy_iam" {
     resources = ["${local.iam_prefix}:role${var.iam_path}*"]
   }
 
+  # AWS Config records through its service-linked role (ADR-0026).
+  statement {
+    sid       = "PassConfigServiceLinkedRoleToConfigOnly"
+    actions   = ["iam:PassRole"]
+    resources = ["${local.iam_prefix}:role/aws-service-role/config.amazonaws.com/AWSServiceRoleForConfig"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["config.amazonaws.com"]
+    }
+  }
+
   statement {
     sid       = "ServiceLinkedRoles"
     actions   = ["iam:CreateServiceLinkedRole", "iam:DeleteServiceLinkedRole", "iam:GetServiceLinkedRoleDeletionStatus", "iam:TagRole", "iam:UntagRole"]

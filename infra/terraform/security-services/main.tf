@@ -38,7 +38,7 @@ resource "aws_organizations_aws_service_access" "this" {
 }
 
 resource "aws_organizations_delegated_administrator" "this" {
-  for_each          = toset(["config.amazonaws.com", "access-analyzer.amazonaws.com"])
+  for_each          = toset(["config.amazonaws.com", "access-analyzer.amazonaws.com", "cloudtrail.amazonaws.com"])
   account_id        = local.security_account_id
   service_principal = each.value
   depends_on        = [aws_organizations_aws_service_access.this]
@@ -53,9 +53,14 @@ resource "aws_securityhub_organization_admin_account" "this" {
   admin_account_id = local.security_account_id
 }
 
-resource "aws_cloudtrail_organization_delegated_admin_account" "this" {
-  account_id = local.security_account_id
-  depends_on = [aws_organizations_aws_service_access.this]
+# CloudTrail is delegated through Organizations like Config and Access
+# Analyzer. CloudTrail's own RegisterOrganizationDelegatedAdmin call is
+# refused for the management CI role, whose Organizations permissions are
+# limited to resources tagged project=alotempo (ADR-0020); the
+# service-linked role that call would create is created explicitly below.
+resource "aws_iam_service_linked_role" "cloudtrail" {
+  provider         = aws.management_untagged
+  aws_service_name = "cloudtrail.amazonaws.com"
 }
 
 # Access Analyzer needs its service-linked role in the management account
