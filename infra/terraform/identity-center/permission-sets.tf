@@ -71,13 +71,13 @@ data "aws_iam_policy_document" "production_approver" {
   # The approver reads the plan being approved in the plan build's log.
   statement {
     sid       = "ReadThePlanToApprove"
-    actions   = ["codebuild:BatchGetBuilds", "codebuild:ListBuildsForProject"]
+    actions   = ["codebuild:BatchGetProjects", "codebuild:BatchGetBuilds", "codebuild:ListBuildsForProject"]
     resources = ["arn:aws:codebuild:${var.home_region}:${local.accounts["production"]}:project/${var.production_pipeline_prefix}*"]
   }
 
   statement {
     sid     = "ReadPlanLogs"
-    actions = ["logs:GetLogEvents", "logs:FilterLogEvents"]
+    actions = ["logs:DescribeLogStreams", "logs:GetLogEvents", "logs:FilterLogEvents"]
     resources = [
       "arn:aws:logs:${var.home_region}:${local.accounts["production"]}:log-group:/alotempo/production/release/plan:*",
     ]
