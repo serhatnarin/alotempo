@@ -17,3 +17,8 @@ output "hostname" {
   description = "Public hostname."
   value       = var.hostname
 }
+
+output "kms_key_arn" {
+  description = "Key encrypting the tunnel token, connector logs and the platform parameters."
+  value       = aws_kms_key.edge.arn
+}

@@ -70,6 +70,23 @@ data "aws_iam_policy_document" "build_common" {
   }
 
   statement {
+    sid       = "DecryptPlatformParametersThroughSsm"
+    actions   = ["kms:Decrypt"]
+    resources = [var.platform_parameters_kms_key_arn]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ssm.${local.region}.amazonaws.com"]
+    }
+  }
+
+  statement {
+    sid       = "ReadWorkloadSecurityGroupRules"
+    actions   = ["ec2:DescribeSecurityGroupRules"]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "ReadTheCluster"
     actions   = ["ecs:DescribeClusters"]
     resources = [local.cluster_arn]
@@ -132,6 +149,47 @@ data "aws_iam_policy_document" "apply_changes" {
       variable = "aws:RequestTag/project"
       values   = ["alotempo"]
     }
+  }
+
+  # Workload security groups: created only in the environment VPC and only
+  # tagged as alotempo; changed or deleted only when already tagged so.
+  statement {
+    sid       = "CreateWorkloadSecurityGroups"
+    actions   = ["ec2:CreateSecurityGroup"]
+    resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:vpc/*"]
+  }
+
+  statement {
+    sid       = "CreateTaggedSecurityGroupsOnly"
+    actions   = ["ec2:CreateSecurityGroup", "ec2:CreateTags"]
+    resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/project"
+      values   = ["alotempo"]
+    }
+  }
+
+  statement {
+    sid = "ChangeAlotempoSecurityGroups"
+    actions = [
+      "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupEgress",
+      "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress",
+      "ec2:UpdateSecurityGroupRuleDescriptionsEgress", "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+      "ec2:ModifySecurityGroupRules", "ec2:DeleteSecurityGroup", "ec2:CreateTags", "ec2:DeleteTags",
+    ]
+    resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/project"
+      values   = ["alotempo"]
+    }
+  }
+
+  statement {
+    sid       = "TagSecurityGroupRules"
+    actions   = ["ec2:CreateTags"]
+    resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group-rule/*"]
   }
 
   statement {

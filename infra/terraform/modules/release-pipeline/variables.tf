@@ -46,3 +46,8 @@ variable "log_retention_days" {
   type        = number
   default     = 731
 }
+
+variable "platform_parameters_kms_key_arn" {
+  description = "Key of the environment's platform parameters (/alotempo/<env>/platform/*), which the release builds read."
+  type        = string
+}

@@ -23,3 +23,24 @@ variable "origin_service" {
   type        = string
   default     = "http://web:8080"
 }
+
+variable "vpc_id" {
+  description = "Environment VPC (published for the workloads stack)."
+  type        = string
+}
+
+variable "app_subnet_ids" {
+  description = "Private application subnets the connector tasks run in."
+  type        = list(string)
+}
+
+variable "cluster_name" {
+  description = "ECS cluster that runs the connector (published for the workloads stack)."
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Connector log retention. cloudflared logs connection events only (no request content or client data); kept a year for incident analysis."
+  type        = number
+  default     = 365
+}
