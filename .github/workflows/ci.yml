@@ -481,8 +481,23 @@ jobs:
 
           current="$(aws s3api head-object --bucket "$bucket" --key "$key" --query 'Metadata."content-hash"' --output text 2>/dev/null || true)"
           if [ "$current" = "$content_hash" ]; then
-            echo "Production workloads unchanged; no release needed." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
+            # Same content as the last hand-over. Hand it over again only
+            # when that release failed in plan or apply, so production
+            # converges after a pipeline fix. A plan the owner rejected
+            # stays rejected until the workloads change.
+            read -r execution status < <(aws codepipeline list-pipeline-executions --pipeline-name "$pipeline" --max-items 1 \
+              --query 'pipelineExecutionSummaries[0].[pipelineExecutionId,status]' --output text)
+            rejected=0
+            if [ "$status" = "Failed" ]; then
+              rejected="$(aws codepipeline list-action-executions --pipeline-name "$pipeline" \
+                --filter "pipelineExecutionId=${execution}" \
+                --query "length(actionExecutionDetails[?actionName=='OwnerApproval' && status=='Failed'])" --output text)"
+            fi
+            if [ "$status" != "Failed" ] || [ "$rejected" != "0" ]; then
+              echo "Production workloads unchanged since the last release (${status}); no release needed." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "The last release of these workloads failed in plan or apply; handing them over again." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
           bundle="$(mktemp -d)/release.zip"
