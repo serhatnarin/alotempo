@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-12
-deciders: Claude (engineering recommendation under the 2026-12-12 delegation); owner approval required because it commits to a vendor contract and spend
+deciders: Serhat Narin (owner) approved the recommended option on 2026-12-12; Claude (engineering recommendation)
 ---
 
 # ADR-0031: AI voice agents platform and tenant-authored agents
@@ -83,7 +83,7 @@ Vendor-side objects: one ElevenLabs agent "shell" per published alotempo agent v
 
 ### Conditions before production (gates)
 
-1. **Owner approval** of the vendor and an Enterprise quote with EU isolated environment, Zero Retention Mode, DPA and sub-processor terms (Art. 28), no-training clause, and KVKK transfer terms.
+1. **Owner approval of the price.** The owner approved the vendor direction on 2026-12-12 and asked for an Enterprise quote; the contract is signed only after he approves the quoted terms: an Enterprise quote with EU isolated environment, Zero Retention Mode, DPA and sub-processor terms (Art. 28), no-training clause, and KVKK transfer terms.
 2. **Two-week Turkish bake-off** on our SIP path: options 1 and 8 (and option 3 for reference) scored on Turkish word error rate on call-centre audio, naturalness (blind listening), response gap p50/p95, barge-in, number and address handling, and cost per minute. Option 1 proceeds if it meets the targets; otherwise option 8 is adopted by a superseding ADR.
 3. Proof that the Custom LLM endpoint receives the session context on every turn for SIP calls, and that zero retention covers the chosen configuration (confirm with the vendor in writing).
 4. DPIA for AI voice agents (04) and updated caller-facing notices; legal review of İYS and outbound AI calling in Türkiye.

@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
-- ADR-0031 (proposed, awaiting owner approval): AI voice agents. ElevenLabs Agents in the EU with zero retention as the voice layer, alotempo as the agent brain (tenant rules, per-tenant knowledge in pgvector with RLS, Bedrock EU), self-assembled pipeline as fallback.
+- ADR-0031 (accepted 2026-12-12; contract pending price approval): AI voice agents. ElevenLabs Agents in the EU with zero retention as the voice layer, alotempo as the agent brain (tenant rules, per-tenant knowledge in pgvector with RLS, Bedrock EU), self-assembled pipeline as fallback.
 - Platform brand bundle (`brand/`) and ADR-0029: hand-built vector logo with small optical sizes, lockups, mono and reversed versions, favicons and web manifest, app-store and Android adaptive icons, social and e-mail images, CMYK print masters, animated SVG and Lottie with video renders, Plus Jakarta Sans as the brand typeface, and a reproducible generator.
 - Content-inspiration review of the largest CX outsourcers' websites (`docs/marketing/research/`).
 - Marketing notes (`docs/marketing/`): structure, status model, imagery rules, and first notes harvested from ADR-0001 to ADR-0027 and the rulebook.
