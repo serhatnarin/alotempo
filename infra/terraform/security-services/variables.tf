@@ -49,3 +49,9 @@ variable "securityhub_standards" {
     "standards/cis-aws-foundations-benchmark/v/3.0.0",
   ]
 }
+
+variable "guardduty_organization_additional_configuration_order" {
+  description = "Order in which AWS returns additional configurations for organization-level features (it differs from the member-level order); keeps plans stable."
+  type        = list(string)
+  default     = ["ECS_FARGATE_AGENT_MANAGEMENT", "EC2_AGENT_MANAGEMENT", "EKS_ADDON_MANAGEMENT"]
+}

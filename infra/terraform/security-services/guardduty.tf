@@ -80,7 +80,9 @@ resource "aws_guardduty_organization_configuration_feature" "this" {
   auto_enable = "NEW"
 
   dynamic "additional_configuration" {
-    for_each = each.value
+    for_each = flatten([
+      for n in var.guardduty_organization_additional_configuration_order : [for c in each.value : c if c.name == n]
+    ])
     content {
       name        = additional_configuration.value.name
       auto_enable = additional_configuration.value.enabled ? "NEW" : "NONE"
