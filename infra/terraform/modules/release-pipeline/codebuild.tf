@@ -158,17 +158,24 @@ data "aws_iam_policy_document" "apply_changes" {
     resources = [local.service_arns, local.task_definition_arns]
   }
 
-  # Task definition registration has no resource-level permissions in ECS;
-  # it is limited to tagged alotempo requests.
+  # Registration is limited to tagged alotempo task definitions.
   statement {
     sid       = "RegisterWorkloadTaskDefinitions"
-    actions   = ["ecs:RegisterTaskDefinition", "ecs:DeregisterTaskDefinition"]
+    actions   = ["ecs:RegisterTaskDefinition"]
     resources = ["*"]
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/project"
       values   = ["alotempo"]
     }
+  }
+
+  # Deregistration carries no tags and has no resource-level permissions in
+  # ECS; this role exists only in the environment account.
+  statement {
+    sid       = "DeregisterWorkloadTaskDefinitions"
+    actions   = ["ecs:DeregisterTaskDefinition"]
+    resources = ["*"]
   }
 
   # Workload security groups: created only in the environment VPC and only
@@ -222,12 +229,8 @@ data "aws_iam_policy_document" "apply_changes" {
   }
 
   statement {
-    sid = "ChangeAlotempoSecurityGroupRules"
-    actions = [
-      "ec2:RevokeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress",
-      "ec2:UpdateSecurityGroupRuleDescriptionsEgress", "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
-      "ec2:ModifySecurityGroupRules", "ec2:CreateTags", "ec2:DeleteTags",
-    ]
+    sid       = "ChangeAlotempoSecurityGroupRules"
+    actions   = ["ec2:ModifySecurityGroupRules", "ec2:CreateTags", "ec2:DeleteTags"]
     resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group-rule/*"]
     condition {
       test     = "StringEquals"
