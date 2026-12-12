@@ -1,6 +1,6 @@
 # Carrier selection for Omnipulse (tenant #1)
 
-Status: **recommendation, awaiting owner decision** (2026-12-12). Prices are public list prices read on 2026-12-12 and engineering estimates; binding numbers come only from carrier quotes. Not legal advice: telemarketing scope per country needs counsel.
+Status: **owner chose Twilio as the initial single carrier on 2026-12-12 ([ADR-0032](../adr/0032-initial-carrier-twilio.md)); this wholesale plan is the option to revisit once the app is approved.** Prices are public list prices read on 2026-12-12 and engineering estimates; binding numbers come only from carrier quotes. Not legal advice: telemarketing scope per country needs counsel.
 
 ## Inputs
 - Owner, 2026-12-12: about 30 agents, 6 to 8 hours a day; destinations mostly Spanish-speaking countries in South America and Europe, then GCC (no WhatsApp calling there, so PSTN), English-speaking countries and Türkiye.
