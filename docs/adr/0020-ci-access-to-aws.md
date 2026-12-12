@@ -13,9 +13,9 @@ Infrastructure is managed by Terraform run from GitHub Actions (ADR-0003). The A
 ## Decision outcome
 
 - GitHub Actions authenticates to AWS with OIDC (`token.actions.githubusercontent.com`); no access keys exist anywhere.
-- Management account: one role, `alotempo-github-terraform-management`, trusted only for `repo:serhatnarin/alotempo:ref:refs/heads/main`. Its permissions are limited to AWS Organizations, account settings, IAM Identity Center, delegating security services, and assuming `alotempo-bootstrap-admin` in accounts of organization `o-1i50ahzuh6`. It has no workload permissions, so other projects in the management account are untouchable.
+- Management account: one role, `alotempo-github-terraform-management`, trusted only for `repo:serhatnarin/alotempo:ref:refs/heads/main`. Its permissions are attribute-based: it may create Organizations resources only with the tag `project=alotempo` and may change, move or attach only resources carrying that tag; it can never remove the tag, close accounts, or delete or leave the Organization. It may enable trusted access and delegated administration only for named security services in the home region, and assume `alotempo-bootstrap-admin` only in accounts of organization `o-1i50ahzuh6`. It has no workload permissions, so other projects in the management account are untouchable. IAM Identity Center permissions are added by a separate bootstrap change when human access is set up.
 - Terraform creates each alotempo member account with the role name `alotempo-bootstrap-admin`, then creates least-privilege per-account plan and apply roles and stops using the bootstrap role for routine work.
-- Terraform state: S3 bucket `alotempo-tfstate-135263545238-eu-central-1`, SSE-KMS with rotation, versioned, TLS 1.2+ only, S3 native lock files.
+- Terraform state: S3 bucket `alotempo-tfstate-135263545238-eu-central-1`, SSE-KMS with rotation, versioned, TLS 1.2+ only, S3 native lock files, server access logs to `alotempo-tfstate-logs-135263545238-eu-central-1` (2-year retention).
 - Bootstrap is CloudFormation, deployed once by the owner (runbook `docs/runbooks/aws-bootstrap.md`).
 
 ### Production approval gate (open, owner choice before production exists)

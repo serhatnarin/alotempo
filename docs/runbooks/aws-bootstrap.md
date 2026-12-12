@@ -19,5 +19,23 @@ The role can manage the Organization, IAM Identity Center and alotempo member ac
 
 If the stack fails with an error that the provider `token.actions.githubusercontent.com` already exists: delete the failed stack, repeat, and set **CreateGitHubOidcProvider** to `false` in step 4.
 
+## One-time Organization setting
+Service control policies must be enabled once on the Organization root before Terraform can attach the alotempo guardrails:
+
+```
+aws organizations enable-policy-type --root-id r-1951 --policy-type SERVICE_CONTROL_POLICY
+```
+
+This only makes the feature available; AWS attaches its default allow-all policy everywhere, so existing workloads are unaffected. alotempo guardrails attach to the `alotempo` OU only, and SCPs never apply to the management account.
+
+## Updating the stack
+Changes to `management-account.yaml` are applied by the owner (or Claude acting in the owner's console session) with:
+
+```
+aws cloudformation deploy --region eu-central-1 --stack-name alotempo-bootstrap --template-file management-account.yaml --capabilities CAPABILITY_NAMED_IAM --tags project=alotempo
+```
+
+Verify the file's SHA-256 against the committed version before deploying. The CI role can never change this stack (it has no CloudFormation or IAM write permissions) by design.
+
 ## Rollback
 Delete the stack. The state bucket, KMS key and OIDC provider are retained on purpose (state must never be lost); delete them manually only after Terraform has destroyed everything it manages.

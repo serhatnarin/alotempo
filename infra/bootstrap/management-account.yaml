@@ -76,6 +76,9 @@ Resources:
     Properties:
       BucketName: !Sub "alotempo-tfstate-${AWS::AccountId}-${AWS::Region}"
       VersioningConfiguration: { Status: Enabled }
+      LoggingConfiguration:
+        DestinationBucketName: !Ref AccessLogBucket
+        LogFilePrefix: state-bucket/
       OwnershipControls:
         Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
       PublicAccessBlockConfiguration:
@@ -97,6 +100,63 @@ Resources:
             AbortIncompleteMultipartUpload: { DaysAfterInitiation: 7 }
       Tags:
         - { Key: project, Value: alotempo }
+
+  AccessLogBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_18
+            comment: This bucket is the access-log destination; S3 cannot log a log bucket to itself without recursion.
+          - id: CKV_AWS_145
+            comment: S3 server access logging delivers only to SSE-S3 encrypted buckets (AWS requirement); SSE-S3 is enforced.
+    Properties:
+      BucketName: !Sub "alotempo-tfstate-logs-${AWS::AccountId}-${AWS::Region}"
+      VersioningConfiguration: { Status: Enabled }
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: retain-access-logs-two-years
+            Status: Enabled
+            ExpirationInDays: 730
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+      Tags:
+        - { Key: project, Value: alotempo }
+
+  AccessLogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AccessLogBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowS3ServerAccessLogsFromStateBucket
+            Effect: Allow
+            Principal: { Service: logging.s3.amazonaws.com }
+            Action: s3:PutObject
+            Resource: !Sub "${AccessLogBucket.Arn}/state-bucket/*"
+            Condition:
+              ArnLike: { "aws:SourceArn": !GetAtt StateBucket.Arn }
+              StringEquals: { "aws:SourceAccount": !Ref "AWS::AccountId" }
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt AccessLogBucket.Arn
+              - !Sub "${AccessLogBucket.Arn}/*"
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
 
   StateBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -157,39 +217,101 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ManageOrganizationStructureAndAccounts
+              - Sid: ReadOrganization
                 Effect: Allow
-                Action: ["organizations:*", "account:*"]
+                Action:
+                  - organizations:Describe*
+                  - organizations:List*
+                  - account:GetAlternateContact
+                  - account:GetContactInformation
+                  - account:ListRegions
                 Resource: "*"
+              - Sid: CreateOnlyTaggedAlotempoResources
+                Effect: Allow
+                Action:
+                  - organizations:CreateAccount
+                  - organizations:CreateOrganizationalUnit
+                  - organizations:CreatePolicy
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    "aws:RequestTag/project": alotempo
+              - Sid: ManageOnlyAlotempoTaggedResources
+                Effect: Allow
+                Action:
+                  - organizations:UpdateOrganizationalUnit
+                  - organizations:DeleteOrganizationalUnit
+                  - organizations:UpdatePolicy
+                  - organizations:DeletePolicy
+                  - organizations:AttachPolicy
+                  - organizations:DetachPolicy
+                  - organizations:TagResource
+                  - organizations:UntagResource
+                  - organizations:MoveAccount
+                  - organizations:RegisterDelegatedAdministrator
+                  - organizations:DeregisterDelegatedAdministrator
+                  - account:PutAlternateContact
+                  - account:DeleteAlternateContact
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:organizations::${AWS::AccountId}:ou/${OrganizationId}/ou-*"
+                  - !Sub "arn:${AWS::Partition}:organizations::${AWS::AccountId}:account/${OrganizationId}/*"
+                  - !Sub "arn:${AWS::Partition}:organizations::${AWS::AccountId}:policy/${OrganizationId}/*"
+                  - !Sub "arn:${AWS::Partition}:account::${AWS::AccountId}:account/${OrganizationId}/*"
+                Condition:
+                  StringEquals:
+                    "aws:ResourceTag/project": alotempo
+              - Sid: CreateAccountsDirectlyUnderAlotempoOus
+                Effect: Allow
+                Action: organizations:MoveAccount
+                Resource: !Sub "arn:${AWS::Partition}:organizations::${AWS::AccountId}:root/${OrganizationId}/r-*"
+              - Sid: NeverRemoveTheProjectTag
+                Effect: Deny
+                Action: organizations:UntagResource
+                Resource: "*"
+                Condition:
+                  "ForAnyValue:StringEquals":
+                    "aws:TagKeys": [project]
               - Sid: NeverDestroyTheOrganization
                 Effect: Deny
-                Action: [organizations:DeleteOrganization, organizations:LeaveOrganization]
+                Action:
+                  - organizations:DeleteOrganization
+                  - organizations:LeaveOrganization
+                  - organizations:CloseAccount
+                  - organizations:RemoveAccountFromOrganization
                 Resource: "*"
-              - Sid: DelegateSecurityServicesToSecurityAccount
+              - Sid: TrustedAccessForSecurityServicesOnly
+                Effect: Allow
+                Action: organizations:EnableAWSServiceAccess
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    "organizations:ServicePrincipal":
+                      - guardduty.amazonaws.com
+                      - malware-protection.guardduty.amazonaws.com
+                      - securityhub.amazonaws.com
+                      - cloudtrail.amazonaws.com
+                      - config.amazonaws.com
+                      - config-multiaccountsetup.amazonaws.com
+                      - access-analyzer.amazonaws.com
+                      - inspector2.amazonaws.com
+              - Sid: DelegateSecurityServicesInHomeRegion
                 Effect: Allow
                 Action:
                   - cloudtrail:RegisterOrganizationDelegatedAdmin
-                  - cloudtrail:DeregisterOrganizationDelegatedAdmin
                   - guardduty:EnableOrganizationAdminAccount
-                  - guardduty:DisableOrganizationAdminAccount
                   - guardduty:ListOrganizationAdminAccounts
                   - securityhub:EnableOrganizationAdminAccount
-                  - securityhub:DisableOrganizationAdminAccount
                   - securityhub:ListOrganizationAdminAccounts
                   - inspector2:EnableDelegatedAdminAccount
-                  - inspector2:DisableDelegatedAdminAccount
                   - inspector2:ListDelegatedAdminAccounts
-                  - access-analyzer:ListAnalyzers
-                  - config:DescribeConfigurationRecorders
                 Resource: "*"
+                Condition:
+                  StringEquals:
+                    "aws:RequestedRegion": !Ref "AWS::Region"
               - Sid: ServiceLinkedRolesForOrganizationServices
                 Effect: Allow
                 Action: [iam:CreateServiceLinkedRole, iam:GetRole]
                 Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/*"
-              - Sid: HumanAccessThroughIdentityCenter
-                Effect: Allow
-                Action: ["sso:*", "identitystore:*"]
-                Resource: "*"
               - Sid: EnterAlotempoMemberAccountsOnly
                 Effect: Allow
                 Action: [sts:AssumeRole, sts:TagSession]
