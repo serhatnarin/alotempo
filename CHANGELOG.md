@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Sign-in for tenant users (ADR-0035): Fortify with mandatory two-factor authentication and recovery codes, enumeration-safe password reset, Argon2id hashing, Turkish and English screens (Inertia + React + TypeScript), per-tenant rate limits, translation parity test.
 - Web application foundation (`web/`, Laravel 13 on PHP 8.5, ADR-0034): tenants and hostnames, users, database-enforced tenant isolation (forced row-level security, application role without BYPASSRLS), tenant resolution by hostname, `tenant:provision` command, isolation test suite, CI job `web` (Pint, Larastan level 8, PHPUnit on PostgreSQL 18).
 - Public website foundation (`site/`, ADR-0033) with an interactive TR/EN cost calculator: agent call minutes by destination, phone numbers, AI voice agent calls, WhatsApp templates, call recording and platform costs; customer prices derived at build time from dated vendor list prices; separate internal cost-and-margin build; CI job `site`.
 - ADR-0031 (accepted 2026-12-12; contract pending price approval): AI voice agents. ElevenLabs Agents in the EU with zero retention as the voice layer, alotempo as the agent brain (tenant rules, per-tenant knowledge in pgvector with RLS, Bedrock EU), self-assembled pipeline as fallback.

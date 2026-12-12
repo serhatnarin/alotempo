@@ -6,4 +6,14 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
-abstract class TestCase extends BaseTestCase {}
+abstract class TestCase extends BaseTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Feature tests assert on server responses; built front-end assets
+        // are verified by the separate front-end build in CI.
+        $this->withoutVite();
+    }
+}

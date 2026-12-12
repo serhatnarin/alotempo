@@ -36,6 +36,12 @@ final class RowLevelSecurity
         self::assertIdentifier($table);
         self::assertIdentifier($column);
 
+        if ($column !== 'id') {
+            // Rows inserted without an explicit tenant (framework tables such
+            // as password reset tokens) belong to the bound tenant; the
+            // policy's WITH CHECK still rejects inserts with no tenant bound.
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} SET DEFAULT app_current_tenant()");
+        }
         DB::statement("ALTER TABLE {$table} ENABLE ROW LEVEL SECURITY");
         DB::statement("ALTER TABLE {$table} FORCE ROW LEVEL SECURITY");
         DB::statement(

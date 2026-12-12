@@ -1,0 +1,19 @@
+export type Locale = 'en' | 'tr';
+
+export interface AuthUser {
+    id: string;
+    name: string;
+    email: string;
+    locale: Locale;
+    two_factor_enabled: boolean;
+}
+
+export interface SharedProps {
+    [key: string]: unknown;
+    locale: Locale;
+    translations: Record<string, string>;
+    tenant: { name: string } | null;
+    auth: { user: AuthUser | null };
+    status: string | null;
+    errors: Record<string, string>;
+}
