@@ -164,6 +164,14 @@ data "aws_iam_policy_document" "deploy_iam" {
     resources = ["${local.iam_prefix}:*"]
   }
 
+  # CI proves the release roles can do everything a release needs before it
+  # hands a release over (scripts/check-release-permissions.py).
+  statement {
+    sid       = "SimulateAlotempoRoles"
+    actions   = ["iam:SimulatePrincipalPolicy", "iam:GetContextKeysForPrincipalPolicy"]
+    resources = ["${local.iam_prefix}:role${var.iam_path}*"]
+  }
+
   statement {
     sid       = "ListIamCollections"
     actions   = ["iam:ListRoles", "iam:ListPolicies", "iam:ListInstanceProfiles", "iam:ListOpenIDConnectProviders"]
