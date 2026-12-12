@@ -18,7 +18,7 @@ variable "workload_services" {
   description = "AWS service prefixes that workload roles may ever use (permissions boundary cap)."
   type        = list(string)
   default = [
-    "application-autoscaling", "autoscaling", "bedrock", "cloudwatch", "ec2", "ec2messages", "ecr", "ecs",
+    "application-autoscaling", "autoscaling", "bedrock", "cloudwatch", "codebuild", "codepipeline", "ec2", "ec2messages", "ecr", "ecs",
     "elasticache", "elasticloadbalancing", "events", "kms", "logs", "rds", "rds-db", "s3", "scheduler",
     "secretsmanager", "ses", "sns", "sqs", "ssm", "ssmmessages", "sts", "xray", "servicediscovery",
   ]

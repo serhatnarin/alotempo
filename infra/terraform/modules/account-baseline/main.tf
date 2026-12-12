@@ -55,6 +55,19 @@ data "aws_iam_policy_document" "boundary" {
     resources = ["*"]
   }
 
+  # Workload roles never administer IAM, but ECS and the release pipeline
+  # (ADR-0030) must hand pre-created alotempo roles to their services.
+  statement {
+    sid       = "PassAlotempoRolesToWorkloadServicesOnly"
+    actions   = ["iam:PassRole"]
+    resources = ["${local.iam_prefix}:role${var.iam_path}*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ecs-tasks.amazonaws.com", "codebuild.amazonaws.com", "codepipeline.amazonaws.com"]
+    }
+  }
+
   statement {
     sid    = "DenyIdentityAndAccountAdministration"
     effect = "Deny"
