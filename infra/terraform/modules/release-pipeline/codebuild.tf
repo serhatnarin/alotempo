@@ -123,7 +123,7 @@ data "aws_iam_policy_document" "build_logs" {
 data "aws_iam_policy_document" "apply_changes" {
   statement {
     sid       = "ChangeWorkloadServices"
-    actions   = ["ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService", "ecs:TagResource", "ecs:UntagResource"]
+    actions   = ["ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService"]
     resources = [local.service_arns]
     condition {
       test     = "ArnEquals"
@@ -132,10 +132,12 @@ data "aws_iam_policy_document" "apply_changes" {
     }
   }
 
+  # ecs:TagResource and ecs:UntagResource do not carry the ecs:cluster
+  # condition key; the service ARN already names the environment cluster.
   statement {
-    sid       = "TagWorkloadTaskDefinitions"
-    actions   = ["ecs:TagResource"]
-    resources = [local.task_definition_arns]
+    sid       = "TagWorkloadServicesAndTaskDefinitions"
+    actions   = ["ecs:TagResource", "ecs:UntagResource"]
+    resources = [local.service_arns, local.task_definition_arns]
   }
 
   # Task definition registration has no resource-level permissions in ECS;
@@ -186,10 +188,34 @@ data "aws_iam_policy_document" "apply_changes" {
     }
   }
 
+  # Adding a rule is also authorised against the new security-group-rule
+  # resource, which carries only the tags in the request.
   statement {
-    sid       = "TagSecurityGroupRules"
-    actions   = ["ec2:CreateTags"]
+    sid = "CreateTaggedSecurityGroupRulesOnly"
+    actions = [
+      "ec2:AuthorizeSecurityGroupEgress", "ec2:AuthorizeSecurityGroupIngress", "ec2:CreateTags",
+    ]
     resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group-rule/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestTag/project"
+      values   = ["alotempo"]
+    }
+  }
+
+  statement {
+    sid = "ChangeAlotempoSecurityGroupRules"
+    actions = [
+      "ec2:RevokeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress",
+      "ec2:UpdateSecurityGroupRuleDescriptionsEgress", "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+      "ec2:ModifySecurityGroupRules", "ec2:CreateTags", "ec2:DeleteTags",
+    ]
+    resources = ["arn:${local.partition}:ec2:${local.region}:${local.account_id}:security-group-rule/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/project"
+      values   = ["alotempo"]
+    }
   }
 
   statement {
