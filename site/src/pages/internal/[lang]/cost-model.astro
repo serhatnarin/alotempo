@@ -1,0 +1,31 @@
+---
+/**
+ * INTERNAL cost model: vendor cost, customer price and margin side by side.
+ * Rendered only by `npm run build:internal`; the public build produces no page here
+ * (scripts/assert-public-build.mjs fails the build if it ever does).
+ */
+import Base from "../../../layouts/Base.astro";
+import CostCalculator from "../../../components/CostCalculator.astro";
+import { languages, messages, type Lang } from "../../../i18n/messages";
+import { defaultInputs, internalRateCards, internalViewEnabled, sources } from "../../../lib/pricing/data";
+
+export function getStaticPaths() {
+  return internalViewEnabled() ? languages.map((lang) => ({ params: { lang } })) : [];
+}
+
+const lang = Astro.params.lang as Lang;
+const other: Lang = lang === "en" ? "tr" : "en";
+const t = messages[lang];
+const { cost, customer, markupBasisPoints } = internalRateCards();
+---
+
+<Base
+  lang={lang}
+  title={`${t.metaTitle} (internal)`}
+  description={t.metaDescription}
+  canonical={`/internal/${lang}/cost-model/`}
+  alternate={{ lang: other, href: `/internal/${other}/cost-model/` }}
+  noindex
+>
+  <CostCalculator lang={lang} card={customer} defaults={defaultInputs} sources={sources} internal={{ cost, markupBasisPoints }} />
+</Base>

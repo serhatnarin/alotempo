@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro";
+import CostCalculator from "../../components/CostCalculator.astro";
+import { languages, messages, type Lang } from "../../i18n/messages";
+import { defaultInputs, publicRateCard, sources } from "../../lib/pricing/data";
+
+export function getStaticPaths() {
+  return languages.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const other: Lang = lang === "en" ? "tr" : "en";
+const t = messages[lang];
+---
+
+<Base
+  lang={lang}
+  title={t.metaTitle}
+  description={t.metaDescription}
+  canonical={`/${lang}/cost-calculator/`}
+  alternate={{ lang: other, href: `/${other}/cost-calculator/` }}
+>
+  <CostCalculator lang={lang} card={publicRateCard()} defaults={defaultInputs} sources={sources} />
+</Base>

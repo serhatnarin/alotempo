@@ -1,0 +1,27 @@
+{
+  "name": "@alotempo/site",
+  "private": true,
+  "type": "module",
+  "description": "Public website for alotempo.com (ADR-0033).",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "sync-brand": "node scripts/sync-brand.mjs",
+    "dev": "npm run sync-brand && astro dev",
+    "check": "astro check",
+    "test": "vitest run",
+    "build": "npm run sync-brand && astro build && node scripts/assert-public-build.mjs",
+    "build:internal": "npm run sync-brand && ALOTEMPO_INTERNAL_VIEW=1 astro build --outDir dist-internal",
+    "preview:bundle": "npm run build && npm run build:internal && node scripts/bundle-preview.mjs dist preview/public /en/cost-calculator/=index.html /tr/cost-calculator/=tr.html --link /en/=index.html --link /tr/=tr.html && node scripts/bundle-preview.mjs dist-internal preview/internal /internal/en/cost-model/=index.html /internal/tr/cost-model/=tr.html --link /en/=index.html --link /tr/=tr.html"
+  },
+  "dependencies": {
+    "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

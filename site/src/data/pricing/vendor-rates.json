@@ -1,0 +1,50 @@
+{
+  "$comment": "Vendor list prices (our cost), USD, integer micro-units (1 USD = 1000000 micros). INTERNAL: never serialised into the public build; the public page receives only the customer rate card derived in src/lib/pricing/ratecard.ts. Update checkedOn and sources whenever a price changes.",
+  "currency": "USD",
+  "checkedOn": "2026-12-12",
+  "destinations": [
+    { "country": "ES", "landlineMicros": 13800, "mobileMicros": 44600, "numberMonthlyMicros": 5500000, "whatsappMarketingMicros": 70700, "whatsappUtilityMicros": 20000, "note": "Mobile rate is Twilio's 'Mobile - From EEA' route: calls into Spain must present a Spanish number (Order TDF/149/2025), so the EEA route applies." },
+    { "country": "MX", "landlineMicros": 12000, "mobileMicros": 43300, "numberMonthlyMicros": 6250000, "whatsappMarketingMicros": 39700, "whatsappUtilityMicros": 8500 },
+    { "country": "CO", "landlineMicros": 66000, "mobileMicros": 33700, "numberMonthlyMicros": 17500000, "whatsappMarketingMicros": 12500, "whatsappUtilityMicros": 800 },
+    { "country": "AR", "landlineMicros": 56400, "mobileMicros": 348800, "numberMonthlyMicros": 8000000, "whatsappMarketingMicros": 61800, "whatsappUtilityMicros": 26000 },
+    { "country": "CL", "landlineMicros": 43500, "mobileMicros": 70600, "numberMonthlyMicros": 7000000, "whatsappMarketingMicros": 88900, "whatsappUtilityMicros": 20000 },
+    { "country": "PE", "landlineMicros": 161100, "mobileMicros": 70000, "numberMonthlyMicros": null, "whatsappMarketingMicros": 70300, "whatsappUtilityMicros": 30000, "note": "Twilio offers no local voice number in Peru (toll-free only)." },
+    { "country": "SA", "landlineMicros": 169800, "mobileMicros": 308200, "numberMonthlyMicros": null, "whatsappMarketingMicros": 57600, "whatsappUtilityMicros": 10700, "note": "No local voice numbers; caller ID will be foreign or overstamped." },
+    { "country": "AE", "landlineMicros": 359500, "mobileMicros": 295500, "numberMonthlyMicros": null, "whatsappMarketingMicros": 57600, "whatsappUtilityMicros": 15700, "note": "No local voice numbers; caller ID must be allowlisted or is overstamped." },
+    { "country": "GB", "landlineMicros": 11800, "mobileMicros": 26500, "numberMonthlyMicros": 1150000, "whatsappMarketingMicros": 63500, "whatsappUtilityMicros": 22000 },
+    { "country": "US", "landlineMicros": 10000, "mobileMicros": 10000, "numberMonthlyMicros": 1150000, "whatsappMarketingMicros": 25000, "whatsappUtilityMicros": 3400, "note": "Twilio lists one rate for the 48 contiguous states (Zone 1); Alaska and high-cost zones are excluded." },
+    { "country": "TR", "landlineMicros": 66100, "mobileMicros": 283500, "numberMonthlyMicros": null, "whatsappMarketingMicros": 10900, "whatsappUtilityMicros": 900, "note": "International route; BTK rules prevent +90 caller ID from abroad. A Turkish-licensed trunk is planned." }
+  ],
+  "aiVoice": {
+    "agentMinuteMicros": 80000,
+    "note": "ElevenLabs Agents, USD 0.08 per conversation minute on every paid plan; burst above concurrency is 0.16 and is not assumed.",
+    "llm": [
+      { "id": "fast", "minuteMicros": 10000, "note": "Claude Haiku 5.5 class (USD 0.10 / 0.50 per million tokens). Estimate: about 30,000 input and 500 output tokens per minute is USD 0.0033; tripled for safety." },
+      { "id": "advanced", "minuteMicros": 70000, "note": "Claude Sonnet 5.5 class (USD 2 / 10 per million tokens). Estimate: 30,000 input and 500 output tokens per minute without caching is USD 0.065; rounded up." }
+    ]
+  },
+  "billing": {
+    "carrierRoundingMinutesPerCall": 0.5,
+    "note": "Twilio rounds every call up to the next full minute; on average that adds half a minute per call."
+  },
+  "recordings": {
+    "storageGbMonthMicros": 24500,
+    "megabytesPerMinute": 0.5,
+    "note": "Amazon S3 Standard, eu-central-1, first 50 TB (AWS price list published 2026-12-10). Opus mono at about 0.5 MB per minute (sizing-assumptions.md)."
+  },
+  "platform": [
+    { "id": "production", "monthlyMicros": 1145000000, "note": "docs/architecture/cost-estimate.md, AWS eu-central-1 on-demand, two Availability Zones." },
+    { "id": "staging", "monthlyMicros": 440000000, "note": "docs/architecture/cost-estimate.md." },
+    { "id": "security", "monthlyMicros": 60000000, "note": "GuardDuty, Security Hub, Config, CloudTrail storage across all alotempo accounts." },
+    { "id": "support", "monthlyMicros": 148050000, "note": "AWS Business Support+: greater of USD 29 per account or 9 % of the first USD 10,000 of charges; 9 % of USD 1,645." }
+  ],
+  "sources": [
+    { "id": "twilio-sip", "url": "https://www.twilio.com/en-us/sip-trunking/pricing/es", "label": "Twilio Elastic SIP Trunking country price pages (ES, MX, CO, AR, CL, PE, SA, AE, GB, US, TR)" },
+    { "id": "twilio-rounding", "url": "https://support.twilio.com/hc/en-us/articles/223132307-How-do-you-round-minutes-for-billing", "label": "Twilio: partial minutes are rounded up" },
+    { "id": "elevenlabs-agents", "url": "https://elevenlabs.io/pricing/agents", "label": "ElevenLabs Agents pricing" },
+    { "id": "anthropic-models", "url": "https://platform.claude.com/docs/en/about-claude/pricing", "label": "Claude model pricing" },
+    { "id": "whatsapp", "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing", "label": "WhatsApp Business Platform per-message pricing (rate card effective 2026-10-01)" },
+    { "id": "aws-s3", "url": "https://aws.amazon.com/s3/pricing/", "label": "Amazon S3 pricing, Europe (Frankfurt)" },
+    { "id": "aws-support", "url": "https://aws.amazon.com/premiumsupport/pricing/", "label": "AWS Support plan pricing" }
+  ]
+}

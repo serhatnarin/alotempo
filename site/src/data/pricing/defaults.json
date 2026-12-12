@@ -1,0 +1,14 @@
+{
+  "$comment": "Default calculator inputs for Omnipulse (tenant #1). Agent count and hours: owner 2026-12-12. Destination mix and AI volumes: assumptions from docs/architecture/carrier-selection.md; every value is adjustable on the page.",
+  "agents": 30,
+  "hoursPerDay": 7,
+  "workingDaysPerMonth": 22,
+  "occupancyPercent": 70,
+  "averageHumanCallMinutes": 3,
+  "mobileSharePercent": 80,
+  "mix": { "ES": 20, "MX": 10, "CO": 10, "AR": 5, "CL": 5, "PE": 5, "SA": 8, "AE": 7, "GB": 7, "US": 8, "TR": 15 },
+  "numbers": { "ES": 2, "MX": 2, "CO": 2, "AR": 1, "CL": 1, "PE": 0, "SA": 0, "AE": 0, "GB": 1, "US": 1, "TR": 0 },
+  "ai": { "enabled": true, "callsPerMonth": 10000, "answerRatePercent": 45, "averageMinutes": 2.5, "llmId": "fast" },
+  "whatsapp": { "marketingPerMonth": 5000, "utilityPerMonth": 5000 },
+  "recording": { "enabled": true, "sharePercent": 100, "retentionDays": 90 }
+}

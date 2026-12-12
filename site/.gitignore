@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-internal/
+preview/
+.astro/
+# Generated from ../brand by scripts/sync-brand.mjs; brand/ is the source of truth (ADR-0029).
+public/brand/

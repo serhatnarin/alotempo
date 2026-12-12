@@ -1,0 +1,99 @@
+---
+import { messages, type Lang } from "../i18n/messages";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Path of this page in the other language, for the language switch and hreflang. */
+  alternate: { lang: Lang; href: string };
+  canonical: string;
+  noindex?: boolean;
+}
+
+const { lang, title, description, alternate, canonical, noindex = false } = Astro.props;
+const t = messages[lang];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="canonical" href={new URL(canonical, Astro.site)} />
+    <link rel="alternate" hreflang={alternate.lang} href={new URL(alternate.href, Astro.site)} />
+    <link rel="icon" href="/brand/favicon/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/brand/favicon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/brand/fonts/fonts.css" />
+    <meta name="theme-color" content="#000000" />
+  </head>
+  <body>
+    <a class="skip" href="#calculator">{t.skip}</a>
+    <header class="site-header">
+      <a href={`/${lang}/`} class="brand" aria-label="alotempo">
+        <img class="logo logo-dark-ink" src="/brand/logo/svg/alotempo-lockup-horizontal.svg" alt="alotempo" width="128" height="44" />
+        <img class="logo logo-light-ink" src="/brand/logo/svg/alotempo-lockup-horizontal-white.svg" alt="" width="128" height="44" aria-hidden="true" />
+      </a>
+      <a class="lang-switch" href={alternate.href} hreflang={alternate.lang} lang={alternate.lang}>{t.otherLang}</a>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>{t.footer}</p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --ink: #000000;
+    --muted: #5c5c5c;
+    --line: #e2e2e2;
+    --panel: #f5f5f5;
+    --focus: #000000;
+    font-family: var(--font-brand);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --ink: #ffffff;
+      --muted: #a6a6a6;
+      --line: #2b2b2b;
+      --panel: #111111;
+      --focus: #ffffff;
+    }
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 17px/1.5 var(--font-brand);
+    overflow-x: clip;
+  }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .skip { position: absolute; left: -9999px; }
+  .skip:focus { left: 16px; top: 16px; background: var(--bg); padding: 8px 12px; z-index: 10; }
+  .site-header, main, .site-footer { max-width: 1240px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px); }
+  .site-header { display: flex; justify-content: space-between; align-items: center; padding-block: 20px; }
+  .brand { display: inline-flex; }
+  .logo { height: 36px; width: auto; }
+  .logo-light-ink { display: none; }
+  @media (prefers-color-scheme: dark) {
+    .logo-dark-ink { display: none; }
+    .logo-light-ink { display: block; }
+  }
+  .lang-switch { font-weight: 600; text-decoration: none; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; }
+  .lang-switch:hover { border-color: var(--ink); }
+  .site-footer { padding-block: 48px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); margin-top: 64px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>

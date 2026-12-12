@@ -1,0 +1,6 @@
+{
+  "$comment": "INTERNAL commercial terms set by the owner (2026-12-12). Customer prices = vendor cost x (1 + markup), rounded up per rate. Never serialised into the public build.",
+  "markupBasisPoints": 1000,
+  "decidedOn": "2026-12-12",
+  "decidedBy": "owner"
+}
