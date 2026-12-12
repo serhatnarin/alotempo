@@ -27,6 +27,11 @@ provider "aws" {
 }
 
 provider "aws" {
+  alias  = "management_untagged"
+  region = var.home_region
+}
+
+provider "aws" {
   alias               = "security"
   region              = var.home_region
   allowed_account_ids = [local.accounts["security"]]

@@ -129,7 +129,7 @@ data "aws_iam_policy_document" "deploy_iam" {
 
   statement {
     sid       = "ServiceLinkedRoles"
-    actions   = ["iam:CreateServiceLinkedRole", "iam:DeleteServiceLinkedRole", "iam:GetServiceLinkedRoleDeletionStatus"]
+    actions   = ["iam:CreateServiceLinkedRole", "iam:DeleteServiceLinkedRole", "iam:GetServiceLinkedRoleDeletionStatus", "iam:TagRole", "iam:UntagRole"]
     resources = ["${local.iam_prefix}:role/aws-service-role/*"]
   }
 

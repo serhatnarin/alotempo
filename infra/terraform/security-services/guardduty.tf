@@ -60,7 +60,7 @@ resource "aws_guardduty_organization_configuration_feature" "this" {
     }
   }
 
-  depends_on = [aws_guardduty_organization_configuration.this]
+  depends_on = [aws_guardduty_organization_configuration.this, aws_organizations_aws_service_access.this]
 }
 
 locals {
@@ -91,5 +91,5 @@ resource "aws_guardduty_member_detector_feature" "this" {
     }
   }
 
-  depends_on = [aws_guardduty_member.this]
+  depends_on = [aws_guardduty_member.this, aws_organizations_aws_service_access.this]
 }

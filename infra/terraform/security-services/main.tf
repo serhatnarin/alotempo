@@ -19,9 +19,17 @@ locals {
   config_account_ids = [for k in ["security", "log-archive", "staging", "production"] : local.accounts[k]]
 }
 
-# Services whose own delegation API does not enable trusted access.
+# Services whose own delegation API does not enable trusted access
+# (CloudTrail, GuardDuty Malware Protection and Access Analyzer refuse to
+# work for the organization until it is enabled here).
 resource "aws_organizations_aws_service_access" "this" {
-  for_each          = toset(["config.amazonaws.com", "config-multiaccountsetup.amazonaws.com", "access-analyzer.amazonaws.com"])
+  for_each = toset([
+    "config.amazonaws.com",
+    "config-multiaccountsetup.amazonaws.com",
+    "access-analyzer.amazonaws.com",
+    "cloudtrail.amazonaws.com",
+    "malware-protection.guardduty.amazonaws.com",
+  ])
   service_principal = each.value
 
   lifecycle {
@@ -47,4 +55,14 @@ resource "aws_securityhub_organization_admin_account" "this" {
 
 resource "aws_cloudtrail_organization_delegated_admin_account" "this" {
   account_id = local.security_account_id
+  depends_on = [aws_organizations_aws_service_access.this]
+}
+
+# Access Analyzer needs its service-linked role in the management account
+# before an organization analyzer can exist. Created through a provider
+# without default tags: the management CI role may create service-linked
+# roles but not tag IAM roles (ADR-0020).
+resource "aws_iam_service_linked_role" "access_analyzer" {
+  provider         = aws.management_untagged
+  aws_service_name = "access-analyzer.amazonaws.com"
 }
