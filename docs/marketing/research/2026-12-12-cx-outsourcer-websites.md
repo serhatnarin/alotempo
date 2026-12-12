@@ -45,10 +45,10 @@ Sources: TP 2025 annual results press release; Concentrix FY2025 results (SEC 8-
 
 These outsourcers sell *people* to brands. alotempo sells a *platform* to call centres, including outsourcers. Our proof is product truth, not headcount.
 
-- **Nobody leads with agent dignity.** None of the six says what it will not do to agents. "We never record your agents' screens, webcams or keystrokes" is a clean, ownable message for remote work.
-- **Nobody publishes measured quality.** None shows uptime history or audio quality. A live status page and published MOS, latency and setup-time distributions (once measured) would stand out.
+- **Nobody leads with agent dignity.** None of the seven homepages says what it will not do to agents. "We never record your agents' screens, webcams or keystrokes" is a clean, ownable message for remote work.
+- **Nobody publishes measured quality.** No homepage shows uptime history or audio quality. A live status page and published MOS, latency and setup-time distributions (once measured) would stand out.
 - **Security appears as badge walls.** We can explain each control in one plain sentence (EU-only hosting, no public servers, two-year tamper-proof audit trail) and back it with a public trust centre and sub-processor list.
-- **Hardly any are in Turkish.** Foundever offers five European languages; none offers Turkish. A first-class Turkish site is a home-market advantage.
+- **Turkish is an afterthought.** The global homepages are English-first with a handful of language switches (Foundever five European languages, TELUS Digital five, TaskUs four); Turkish appears, if at all, on separate country pages. A complete Turkish product site from day one is a home-market advantage.
 - **No price transparency** (they sell services). Clear per-agent and per-second pricing would be a differentiator; the commercial model is still an owner decision.
 - **Jargon fatigue.** An Apple-like voice (short, concrete sentences, one idea per screen) contrasts sharply with "orchestrating agentic transformation".
 
