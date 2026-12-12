@@ -66,7 +66,9 @@ def main() -> int:
             values = {"account": account, "env": env, "region": region, "role": role}
             role_arn = fill(contract["roles"][role], values)
             resources = [fill(r, values) for r in call["resources"]]
-            context = {k: fill(v, values) for k, v in call.get("context", {}).items()}
+            # Keys every real request carries; the guardrail SCPs test them.
+            context = {"aws:RequestedRegion": region, "aws:PrincipalArn": role_arn}
+            context.update({k: fill(v, values) for k, v in call.get("context", {}).items()})
             for i in range(0, len(call["actions"]), BATCH):
                 actions = call["actions"][i:i + BATCH]
                 checked += len(actions) * len(resources)
