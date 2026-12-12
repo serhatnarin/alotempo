@@ -14,7 +14,7 @@ ADR-0004 chose RDS PostgreSQL 18 and ADR-0011 chose ElastiCache for queues and c
 
 - **Multi-AZ everywhere.** The `database` module always runs a synchronous standby; the `cache` module always runs at least two nodes with automatic failover. Staging and production differ only in instance size. Staging cost rises by about 80 USD/month (docs/architecture/cost-estimate.md).
 - **PostgreSQL 18** (`engine_version = "18"`, automatic minor upgrades), one customer-managed KMS key per environment for storage, snapshots, Performance Insights, the RDS-managed master secret (rotated by RDS) and exported logs. TLS 1.2+ forced, SCRAM-SHA-256, IAM database authentication enabled, 35-day PITR, deletion protection and a final snapshot. Logs carry connections and errors but never statement text or bind values (rulebook 04).
-- **Valkey 9.1** with encryption at rest (KMS) and TLS required, RBAC with the built-in `default` user disabled, and **IAM authentication** for the application user: workloads sign a short-lived token with their task role, so no cache password exists. The Laravel and Go clients implement the SigV4 token provider.
+- **Valkey 9.1** with encryption at rest (KMS) and TLS required, RBAC on a VALKEY user group (the built-in `default` user is off), and **IAM authentication** for the application user: workloads sign a short-lived token with their task role, so no cache password exists. The Laravel and Go clients implement the SigV4 token provider.
 - Database and cache sit in the data subnets (no internet route) and admit only the workload security group, which arrives with the ECS services.
 
 ### Consequences

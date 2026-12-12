@@ -41,7 +41,7 @@ resource "aws_db_parameter_group" "this" {
   }
   parameter {
     name  = "log_connections"
-    value = "1"
+    value = "receipt,authentication,authorization"
   }
   parameter {
     name  = "log_disconnections"
