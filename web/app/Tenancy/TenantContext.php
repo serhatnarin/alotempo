@@ -73,8 +73,8 @@ final class TenantContext
     /** Finds the active tenant that owns a hostname, before any tenant is bound. */
     public function resolveHost(string $host): ?string
     {
-        $row = $this->connection->selectOne('SELECT tenant_id_for_host(?) AS tenant_id', [strtolower($host)]);
+        $tenantId = $this->connection->scalar('SELECT tenant_id_for_host(?)', [strtolower($host)]);
 
-        return is_object($row) && is_string($row->tenant_id) ? $row->tenant_id : null;
+        return is_string($tenantId) ? $tenantId : null;
     }
 }
