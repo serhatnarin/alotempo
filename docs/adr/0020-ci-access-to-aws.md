@@ -18,7 +18,7 @@ Infrastructure is managed by Terraform run from GitHub Actions (ADR-0003). The A
 - Terraform state: S3 bucket `alotempo-tfstate-135263545238-eu-central-1`, SSE-KMS with rotation, versioned, TLS 1.2+ only, S3 native lock files, server access logs to `alotempo-tfstate-logs-135263545238-eu-central-1` (2-year retention).
 - Bootstrap is CloudFormation, deployed once by the owner (runbook `docs/runbooks/aws-bootstrap.md`).
 
-### Production approval gate (open, owner choice before production exists)
+### Production approval gate (decided in ADR-0023: approval step in AWS)
 GitHub "required reviewers" on environments is only available for private repositories on GitHub Enterprise Cloud. Until production exists, nothing customer-facing is deployed. Before the production account receives workloads, the owner chooses between:
 1. GitHub Enterprise Cloud for the SellTickets organisation (required reviewers, audit log streaming), or
 2. a manual-approval step outside GitHub (for example an AWS CodePipeline approval that only the owner's Identity Center user can grant).
