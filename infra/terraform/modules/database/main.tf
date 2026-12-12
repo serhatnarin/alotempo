@@ -23,7 +23,9 @@ resource "aws_vpc_security_group_ingress_rule" "from_clients" {
 # No egress rule: the database never initiates connections.
 
 resource "aws_db_parameter_group" "this" {
-  name        = "${local.identifier}-postgres18"
+  # Prefix, not a fixed name: create_before_destroy needs the replacement
+  # group to coexist with the old one while the instance switches over.
+  name_prefix = "${local.identifier}-postgres18-"
   family      = "postgres18"
   description = "${local.identifier} PostgreSQL 18 hardening"
 
