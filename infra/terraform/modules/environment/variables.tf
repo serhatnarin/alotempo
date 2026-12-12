@@ -47,3 +47,15 @@ variable "cache_node_count" {
   description = "Valkey nodes (at least 2, across AZs)."
   type        = number
 }
+
+variable "registry_replicate_to_account_id" {
+  description = "Account that receives image replicas from this environment (staging -> production)."
+  type        = string
+  default     = null
+}
+
+variable "registry_accept_replication_from_account_id" {
+  description = "Account allowed to replicate images into this environment (production <- staging)."
+  type        = string
+  default     = null
+}

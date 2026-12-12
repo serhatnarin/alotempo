@@ -17,3 +17,13 @@ output "cache" {
   description = "Cache connection facts (no credentials)."
   value       = module.environment.cache
 }
+
+output "image_repositories" {
+  description = "Container image repository URLs."
+  value       = module.environment.image_repositories
+}
+
+output "ecs_cluster_name" {
+  description = "ECS cluster name."
+  value       = module.environment.ecs_cluster_name
+}

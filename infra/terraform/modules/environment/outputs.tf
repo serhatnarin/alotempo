@@ -29,3 +29,13 @@ output "cache" {
     app_user = module.cache.app_user_name
   }
 }
+
+output "image_repositories" {
+  description = "Container image repository URLs."
+  value       = module.registry.repository_urls
+}
+
+output "ecs_cluster_name" {
+  description = "ECS cluster name."
+  value       = module.compute.cluster_name
+}

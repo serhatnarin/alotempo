@@ -31,3 +31,17 @@ module "cache" {
   node_type  = var.cache_node_type
   node_count = var.cache_node_count
 }
+
+module "registry" {
+  source = "../registry"
+
+  name                               = var.name
+  replicate_to_account_id            = var.registry_replicate_to_account_id
+  accept_replication_from_account_id = var.registry_accept_replication_from_account_id
+}
+
+module "compute" {
+  source = "../compute"
+
+  name = var.name
+}
