@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Content-inspiration review of the largest CX outsourcers' websites (`docs/marketing/research/`).
 - Marketing notes (`docs/marketing/`): structure, status model, imagery rules, and first notes harvested from ADR-0001 to ADR-0027 and the rulebook.
 - ADR-0028 and rulebook 1.1: marketing notes habit; publishable content is captured in `docs/marketing/` during development.
 - Account baseline stack and ADR-0021: per-account keyless deploy role, permissions boundary, secure account defaults.
