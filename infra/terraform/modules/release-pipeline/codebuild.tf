@@ -94,8 +94,19 @@ data "aws_iam_policy_document" "build_common" {
 
   statement {
     sid       = "ReadWorkloadServicesAndTags"
-    actions   = ["ecs:DescribeServices", "ecs:ListTagsForResource"]
+    actions   = ["ecs:DescribeServices", "ecs:ListTagsForResource", "ecs:ListServiceDeployments"]
     resources = [local.service_arns, local.task_definition_arns]
+  }
+
+  # The AWS provider waits for steady state through the service deployment
+  # APIs, which are authorised against deployment and revision ARNs.
+  statement {
+    sid     = "ReadWorkloadServiceDeployments"
+    actions = ["ecs:DescribeServiceDeployments", "ecs:DescribeServiceRevisions"]
+    resources = [
+      "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-deployment/alotempo-${var.name}/*",
+      "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-revision/alotempo-${var.name}/*",
+    ]
   }
 
   # These describe calls have no resource-level permissions in AWS.
