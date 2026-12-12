@@ -31,3 +31,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0025](0025-web-entry-cloudflare-tunnel.md) | Web entry through Cloudflare Tunnel, no public load balancer | accepted |
 | [0026](0026-security-services.md) | Organization security services administered from the security account | accepted |
 | [0027](0027-human-access-identity-center.md) | Human access to AWS through IAM Identity Center | accepted |
+| [0028](0028-marketing-notes-habit.md) | Capture publishable marketing notes during development | accepted |

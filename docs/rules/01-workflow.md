@@ -24,5 +24,11 @@
 - ADRs are immutable once accepted; changes are made by a new ADR that supersedes the old one.
 - The rulebook itself changes only via ADR.
 
+## Marketing notes (ADR-0028)
+- During all development, capture anything worth publishing on the public website (features, security and compliance strengths, audio quality, architecture benefits, differentiators) as notes in `docs/marketing/`, in the same commit as the change that earns them or the next one.
+- Each note states the claim, why it matters to a call centre, the evidence (ADR, runbook, test, metric) and a status: `live`, `decided` or `target`. Only `live` claims are published as fact.
+- English source with a Turkish draft for every headline claim. Never secrets, identifiers, internal hostnames, tenant or personal data, or attacker-useful security detail.
+- Competitor sites are studied for structure and themes only, never copied. The public site will be an original, premium design in an Apple-like spirit, with imagery generated through ElevenLabs.
+
 ## Work tracking
 - Every change maps to an issue with acceptance criteria. Bugs carry severity (S1–S4) and tenant impact.

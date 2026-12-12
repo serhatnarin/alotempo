@@ -22,4 +22,5 @@
 - Logs/metrics/alerts added for new failure modes; dashboards updated.
 - Docs updated in the same PR: ADR if a decision was made, API spec if an endpoint changed, runbook if ops changed, CHANGELOG entry.
 - Turkish and English strings present for every user-facing text.
+- Marketing note added or updated in `docs/marketing/` when the change has publishable value (ADR-0028).
 - No new security, privacy or accessibility findings at High/Critical.

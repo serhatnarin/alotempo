@@ -11,6 +11,7 @@ The owner (Serhat Narin) delegated engineering decisions to Claude on 2026-12-12
 ## Workflow
 - Commit and push every change to `main` immediately; one logical change per commit; Conventional Commits with a why-focused body; signed commits; never `--no-verify`.
 - A red `main` stops the line: fix forward or revert before anything else.
+- Marketing notes (ADR-0028): when a change has publishable value, add or update a note in `docs/marketing/` (claim, why it matters, evidence, status live/decided/target; no secrets or identifiers).
 - Definition of Done: green pipeline, tests including tenant isolation, reversible migration, observability, docs/ADR/OpenAPI/CHANGELOG updated, Turkish + English strings, no High/Critical findings.
 
 ## Non-negotiables

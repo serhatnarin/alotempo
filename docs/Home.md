@@ -8,6 +8,7 @@ Map of content. Business material (contracts, pricing, customer notes) lives in 
 | Decisions | [adr/README.md](adr/README.md) |
 | Architecture | [architecture/overview.md](architecture/overview.md) |
 | Sizing assumptions | [architecture/sizing-assumptions.md](architecture/sizing-assumptions.md) |
+| Marketing notes (public site content) | [marketing/README.md](marketing/README.md) |
 | Roadmap | [roadmap/README.md](roadmap/README.md) |
 | Phase 0 records | [phase0/](phase0/) |
 | Specs, API, runbooks, security, privacy, compliance | filled from Milestone 0 onwards |

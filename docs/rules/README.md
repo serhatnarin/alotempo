@@ -1,6 +1,6 @@
 # Omnipulse Callcenter App: Project Rulebook (index)
 
-Version 1.0 · 2026-12-12 · Owner: Serhat Narin
+Version 1.1 · 2026-12-12 (ADR-0028: marketing notes habit) · Owner: Serhat Narin
 Supersedes: [the original draft](history/2026-12-12-original-draft.md), kept for history only.
 
 Every human and AI contributor follows these rules. Where a rule says MUST, it is not optional.
