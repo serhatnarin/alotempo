@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-12
 deciders: Serhat Narin (owner, SellTickets Ltd)
 ---
@@ -17,7 +17,9 @@ SellTickets Ltd owns the product; Omnipulse Ltd is a tenant. The domain zone cur
 
 ## Decision outcome
 
-Chosen option: option 2, before production traffic. The domain moves to the SellTickets Cloudflare account once Cloudflare allows a move (new registrations are locked for 60 days); the repository transfers to the SellTickets GitHub organisation (GitHub keeps redirects).
+Owner decision 2026-12-12: use an AWS account the owner already has rather than signing up a new one.
+
+Applied as: the existing account becomes (or already is) the management account of an AWS Organization. No alotempo workload runs in it; Terraform creates dedicated member accounts (security, log-archive, staging, production) under it, so isolation and the audit trail are kept. Cloudflare and GitHub follow option 2 before production traffic. The domain moves to the SellTickets Cloudflare account once Cloudflare allows a move (new registrations are locked for 60 days); the repository transfers to the SellTickets GitHub organisation (GitHub keeps redirects).
 
 ### Consequences
 

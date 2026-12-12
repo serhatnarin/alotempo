@@ -5,7 +5,7 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-repository-and-documentation-layout.md) | Repository and documentation layout | accepted |
-| [0002](0002-cloud-accounts-and-ownership.md) | Cloud accounts and ownership | proposed |
+| [0002](0002-cloud-accounts-and-ownership.md) | Cloud accounts and ownership | accepted |
 | [0003](0003-application-hosting.md) | Application hosting | accepted |
 | [0004](0004-database-engine-and-version.md) | Database engine and version | accepted |
 | [0005](0005-tenancy-model.md) | Tenancy model | accepted |
