@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Cost estimate for staging and production (`docs/architecture/cost-estimate.md`).
 - Mandatory pre-commit, commit-msg and pre-push hooks (`scripts/setup.sh`): secret scanning, Conventional Commits, Terraform fmt/validate/tflint, cfn-lint, actionlint, Checkov.
 - CI on every push: all hooks, full-history secret scan, Terraform plan for the organization stack via keyless OIDC.
 - Terraform organization stack: alotempo OUs, four member accounts, guardrail SCP (EU regions only, no root user, no IAM users/keys, protected security baseline, encrypted volumes).
