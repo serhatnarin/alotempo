@@ -5,6 +5,7 @@ module "security" {
   ci_role_arn  = var.ci_role_arn
 
   organization_read_access = true
+  organization_id          = data.terraform_remote_state.organization.outputs.organization_id
 }
 
 module "log_archive" {

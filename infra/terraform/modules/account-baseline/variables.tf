@@ -29,3 +29,14 @@ variable "organization_read_access" {
   type        = bool
   default     = false
 }
+
+variable "organization_id" {
+  description = "Organization whose structure the deploy role may read when organization_read_access is true."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = !var.organization_read_access || var.organization_id != null
+    error_message = "organization_id is required when organization_read_access is true."
+  }
+}

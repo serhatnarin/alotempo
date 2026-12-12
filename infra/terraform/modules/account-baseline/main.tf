@@ -183,10 +183,42 @@ resource "aws_iam_role_policy" "deploy_iam" {
 data "aws_iam_policy_document" "deploy_organization_read" {
   count = var.organization_read_access ? 1 : 0
 
+  # These calls have no resource-level permissions in AWS Organizations.
   statement {
-    sid       = "ReadOrganizationStructure"
-    actions   = ["organizations:Describe*", "organizations:List*"]
+    sid = "ReadOrganizationWideLists"
+    actions = [
+      "organizations:DescribeOrganization",
+      "organizations:ListAccounts",
+      "organizations:ListRoots",
+      "organizations:ListAWSServiceAccessForOrganization",
+      "organizations:ListDelegatedAdministrators",
+      "organizations:ListPolicies",
+    ]
     resources = ["*"]
+  }
+
+  statement {
+    sid = "ReadThisOrganizationsResources"
+    actions = [
+      "organizations:DescribeAccount",
+      "organizations:DescribeOrganizationalUnit",
+      "organizations:DescribePolicy",
+      "organizations:ListAccountsForParent",
+      "organizations:ListChildren",
+      "organizations:ListDelegatedServicesForAccount",
+      "organizations:ListOrganizationalUnitsForParent",
+      "organizations:ListParents",
+      "organizations:ListPoliciesForTarget",
+      "organizations:ListTagsForResource",
+      "organizations:ListTargetsForPolicy",
+    ]
+    resources = [
+      "arn:${local.partition}:organizations::*:account/${var.organization_id}/*",
+      "arn:${local.partition}:organizations::*:ou/${var.organization_id}/*",
+      "arn:${local.partition}:organizations::*:root/${var.organization_id}/*",
+      "arn:${local.partition}:organizations::*:policy/${var.organization_id}/*",
+      "arn:${local.partition}:organizations::aws:policy/*",
+    ]
   }
 }
 
