@@ -60,7 +60,7 @@ repos:
     rev: 3.4.14
     hooks:
       - id: checkov
-        args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, --skip-download]
+        args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, dockerfile, --skip-download]
         stages: [pre-push]
 
   - repo: local

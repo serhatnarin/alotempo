@@ -338,3 +338,68 @@ jobs:
             rm -f "$value_file"
             echo "Tunnel token parameter updated."
           fi
+
+  images:
+    name: Build and mirror container images (staging registry)
+    needs: [terraform-staging, terraform-production]  # repositories exist in both before replication
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: eu-central-1
+      - name: Assume the staging deploy role and log in to its registry
+        run: |
+          set -euo pipefail
+          # Account IDs come from the organization stack's outputs (single source of truth).
+          account_id="$(aws s3 cp s3://alotempo-tfstate-135263545238-eu-central-1/organization/terraform.tfstate - | jq -r '.outputs.account_ids.value.staging')"
+          [[ "$account_id" =~ ^[0-9]{12}$ ]]
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-images-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          for k in AccessKeyId:AWS_ACCESS_KEY_ID SecretAccessKey:AWS_SECRET_ACCESS_KEY SessionToken:AWS_SESSION_TOKEN; do
+            v="$(jq -r ".${k%%:*}" <<<"$creds")"
+            echo "::add-mask::$v"
+            echo "${k##*:}=$v" >> "$GITHUB_ENV"
+          done
+          echo "REGISTRY=${account_id}.dkr.ecr.eu-central-1.amazonaws.com" >> "$GITHUB_ENV"
+      - name: Log in to ECR
+        run: aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "$REGISTRY"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Release runner (rebuilt only when its source changes)
+        run: |
+          set -euo pipefail
+          tag="$(git rev-parse HEAD:images/release-runner)"
+          repo="alotempo/release-runner"
+          if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" > /dev/null 2>&1; then
+            echo "release-runner:${tag} already published."
+          else
+            docker buildx build --platform linux/amd64 --sbom=true --provenance=mode=max \
+              --tag "${REGISTRY}/${repo}:${tag}" --push images/release-runner
+          fi
+          digest="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
+          echo "release-runner: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Mirror upstream images by digest
+        run: |
+          set -euo pipefail
+          for name in $(jq -r 'keys[]' images/mirrors.json); do
+            source="$(jq -r ".\"$name\".source" images/mirrors.json)"
+            tag="$(jq -r ".\"$name\".tag" images/mirrors.json)"
+            digest="$(jq -r ".\"$name\".digest" images/mirrors.json)"
+            repo="alotempo/${name}"
+            existing="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)"
+            if [ -z "$existing" ] || [ "$existing" = "None" ]; then
+              docker buildx imagetools create --tag "${REGISTRY}/${repo}:${tag}" "${source}@${digest}"
+              existing="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
+            fi
+            test "$existing" = "$digest" || { echo "::error::${repo}:${tag} is ${existing}, expected ${digest}"; exit 1; }
+            echo "${name}: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
+          done

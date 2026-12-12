@@ -6,7 +6,7 @@ variable "name" {
 variable "repositories" {
   description = "Image repositories (created as alotempo/<name>)."
   type        = set(string)
-  default     = ["app", "call-control"]
+  default     = ["app", "call-control", "cloudflared", "release-runner"]
 }
 
 variable "replicate_to_account_id" {
