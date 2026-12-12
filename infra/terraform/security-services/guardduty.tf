@@ -15,31 +15,44 @@ resource "aws_guardduty_organization_configuration" "this" {
   depends_on                       = [aws_guardduty_organization_admin_account.this]
 }
 
-# Organization members can only be (re)associated with CreateMembers, which
-# Terraform calls on create. Bumping this generation replaces the members,
-# for example after an association was lost. Generation 3 restores the
-# members that earlier applies disassociated or left invited but not
-# enabled.
-resource "terraform_data" "guardduty_membership" {
-  input = 3
-}
-
-resource "aws_guardduty_member" "this" {
+# Organization members are associated by CreateMembers alone; AWS rejects
+# invitations for them. The provider reports an enabled member as
+# invite = true and would disassociate it to reconcile invite = false, and
+# a replacement reuses the stored invite value, so invite is set for the
+# first creation only and ignored afterwards. The members were associated
+# by earlier applies and are adopted here by import.
+resource "aws_guardduty_member" "alotempo" {
   provider                   = aws.security
   for_each                   = local.guardduty_member_ids
   detector_id                = aws_guardduty_detector.admin.id
   account_id                 = each.value
   email                      = local.account_emails[each.value]
   disable_email_notification = true
-  # For organization accounts AWS enables the member directly; invite = true
-  # keeps Terraform from disassociating an enabled member (invite = false
-  # means "not a member" to the provider).
-  invite     = true
-  depends_on = [aws_guardduty_organization_configuration.this]
+  invite                     = false
+  depends_on                 = [aws_guardduty_organization_configuration.this]
 
   lifecycle {
-    ignore_changes       = [email, invite]
-    replace_triggered_by = [terraform_data.guardduty_membership]
+    ignore_changes = [email, invite]
+  }
+}
+
+import {
+  for_each = local.guardduty_member_ids
+  to       = aws_guardduty_member.alotempo[each.key]
+  id       = "${aws_guardduty_detector.admin.id}:${each.value}"
+}
+
+removed {
+  from = aws_guardduty_member.this
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = terraform_data.guardduty_membership
+  lifecycle {
+    destroy = false
   }
 }
 
@@ -105,5 +118,5 @@ resource "aws_guardduty_member_detector_feature" "this" {
     }
   }
 
-  depends_on = [aws_guardduty_member.this, aws_organizations_aws_service_access.this]
+  depends_on = [aws_guardduty_member.alotempo, aws_organizations_aws_service_access.this]
 }
