@@ -181,6 +181,15 @@ data "aws_iam_policy_document" "deploy_iam" {
       values   = [local.account_id]
     }
   }
+
+  # CI may start a production release but never approve it or run release
+  # builds itself (ADR-0023, ADR-0030).
+  statement {
+    sid       = "NeverApproveOrRunReleases"
+    effect    = "Deny"
+    actions   = ["codepipeline:PutApprovalResult", "codebuild:StartBuild", "codebuild:StartBuildBatch", "codebuild:RetryBuild", "codebuild:RetryBuildBatch"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role" "deploy" {

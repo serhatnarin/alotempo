@@ -66,7 +66,7 @@ resource "aws_cloudwatch_event_rule" "pipeline_changes" {
       eventSource = ["codepipeline.amazonaws.com", "codebuild.amazonaws.com", "s3.amazonaws.com"]
       eventName = [
         "UpdatePipeline", "DeletePipeline", "PutApprovalResult",
-        "UpdateProject", "DeleteProject",
+        "CreateProject", "UpdateProject", "DeleteProject",
         "PutBucketPolicy", "DeleteBucketPolicy",
       ]
     }
