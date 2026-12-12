@@ -11,9 +11,9 @@ variable "home_region" {
 }
 
 variable "allowed_regions" {
-  description = "Regions alotempo member accounts may use. Frankfurt for workloads; eu-west-1 for cross-region backups and DR."
+  description = "Regions alotempo member accounts may use. A region is added only together with its security services (ADR-0026); eu-west-1 joins with disaster recovery."
   type        = list(string)
-  default     = ["eu-central-1", "eu-west-1"]
+  default     = ["eu-central-1"]
 }
 
 variable "account_email_local_part" {
