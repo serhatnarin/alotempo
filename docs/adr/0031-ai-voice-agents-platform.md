@@ -99,6 +99,8 @@ Vendor-side objects: one ElevenLabs agent "shell" per published alotempo agent v
 
 ## More information
 
+Owner summary and comparison: https://claude.ai/artifact/FLbx3tSX1fEBgMxnKwYMvZ
+
 Sources checked 2026-12-12:
 
 - ElevenLabs data residency: https://elevenlabs.io/docs/overview/administration/data-residency
