@@ -1,0 +1,21 @@
+# Security scanner exception register
+
+Owner decision 2026-12-12 (Serhat Narin): static-analysis findings may be
+suppressed only through this register. An entry is allowed only when the
+finding clashes with an AWS limitation or a deliberate, documented design,
+never to make a build pass.
+
+Rules:
+- Each suppression in code carries its register ID (`EXC-NNN`) in the
+  suppression comment; `scripts/check-scanner-exceptions.py` (pre-commit and
+  CI) fails if a suppression has no entry here, an entry is unused, the check
+  ID or file differs, or the review date has passed.
+- The owner approves every new entry before it is pushed. Claude proposes
+  the entry with reason and compensating control.
+- At the review date the entry is re-examined; it is removed as soon as the
+  limitation or design reason no longer holds.
+
+| ID | Check | File | Resource | Reason | Compensating control | Approved | Review by |
+|---|---|---|---|---|---|---|---|
+| EXC-001 | CKV_AWS_18 | infra/bootstrap/management-account.yaml | AccessLogBucket | It is the S3 access-log destination; logging it to itself would recurse. | Versioned, public access blocked, TLS-only policy, 2-year lifecycle; CloudTrail records bucket API calls. | Serhat Narin 2026-12-12 | 2027-06-12 |
+| EXC-002 | CKV_AWS_145 | infra/bootstrap/management-account.yaml | AccessLogBucket | AWS delivers S3 server access logs only to SSE-S3 encrypted buckets. | SSE-S3 enforced; holds access metadata only, never tenant data. | Serhat Narin 2026-12-12 | 2027-06-12 |

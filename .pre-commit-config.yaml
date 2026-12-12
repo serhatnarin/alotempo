@@ -62,3 +62,12 @@ repos:
       - id: checkov
         args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, --skip-download]
         stages: [pre-push]
+
+  - repo: local
+    hooks:
+      - id: scanner-exceptions
+        name: Every scanner suppression is in the owner-approved register
+        entry: python3 scripts/check-scanner-exceptions.py
+        language: system
+        pass_filenames: false
+        always_run: true

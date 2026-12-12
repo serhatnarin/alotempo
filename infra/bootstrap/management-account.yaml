@@ -112,9 +112,9 @@ Resources:
       checkov:
         skip:
           - id: CKV_AWS_18
-            comment: This bucket is the access-log destination; S3 cannot log a log bucket to itself without recursion.
+            comment: EXC-001. This bucket is the access-log destination; S3 cannot log a log bucket to itself without recursion.
           - id: CKV_AWS_145
-            comment: S3 server access logging delivers only to SSE-S3 encrypted buckets (AWS requirement); SSE-S3 is enforced.
+            comment: EXC-002. S3 server access logging delivers only to SSE-S3 encrypted buckets (AWS requirement); SSE-S3 is enforced.
     Properties:
       BucketName: !Sub "alotempo-tfstate-logs-${AWS::AccountId}-${AWS::Region}"
       VersioningConfiguration: { Status: Enabled }
