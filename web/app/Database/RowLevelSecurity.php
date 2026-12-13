@@ -31,8 +31,14 @@ final class RowLevelSecurity
         SQL);
     }
 
-    public static function enableForTenantTable(string $table, string $column = 'tenant_id'): void
-    {
+    /**
+     * @param  list<'SELECT'|'INSERT'|'UPDATE'|'DELETE'>  $privileges  what the application role may do
+     */
+    public static function enableForTenantTable(
+        string $table,
+        string $column = 'tenant_id',
+        array $privileges = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+    ): void {
         self::assertIdentifier($table);
         self::assertIdentifier($column);
 
@@ -49,14 +55,23 @@ final class RowLevelSecurity
             ."USING ({$column} = app_current_tenant()) "
             ."WITH CHECK ({$column} = app_current_tenant())"
         );
-        self::grantToApplication($table);
+        self::grantToApplication($table, $privileges);
     }
 
-    public static function grantToApplication(string $table): void
-    {
+    /**
+     * @param  list<'SELECT'|'INSERT'|'UPDATE'|'DELETE'>  $privileges
+     */
+    public static function grantToApplication(
+        string $table,
+        array $privileges = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+    ): void {
         self::assertIdentifier($table);
+        $allowed = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
+        if ($privileges === [] || array_diff($privileges, $allowed) !== []) {
+            throw new InvalidArgumentException('Unknown or empty table privilege list.');
+        }
         $role = self::APPLICATION_ROLE;
-        DB::statement("GRANT SELECT, INSERT, UPDATE, DELETE ON {$table} TO {$role}");
+        DB::statement('GRANT '.implode(', ', array_unique($privileges))." ON {$table} TO {$role}");
     }
 
     /**

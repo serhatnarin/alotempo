@@ -9,9 +9,9 @@ TR: Açık sunucu yok: uygulamaya yalnızca şifreli, dışa açılan bir tünel
 
 ### Tamper-proof audit trail kept for two years
 TR: İki yıl saklanan, değiştirilemez denetim kaydı
-- Status: live (cloud activity trail); decided (in-app tenant audit log)
-- Why it matters: every administrative action on the platform's cloud is recorded in write-once storage that nobody, including us, can alter or delete for 730 days. Tenants will also get their own exportable, append-only audit log.
-- Evidence: ADR-0026, rulebook 03
+- Status: live (cloud activity trail); built, not yet deployed (in-app tenant audit log)
+- Why it matters: every administrative action on the platform's cloud is recorded in write-once storage that nobody, including us, can alter or delete for 730 days. Each call centre also gets its own append-only audit log of sign-ins and security changes: the database itself refuses edits and deletions, and every entry is cryptographically chained to the one before, so any tampering is detectable.
+- Evidence: ADR-0026, ADR-0037, rulebook 03, web/tests/Feature/Audit/AuditLogTest.php
 - Since: 2026-12-12
 
 ### Continuous threat detection and security posture checks

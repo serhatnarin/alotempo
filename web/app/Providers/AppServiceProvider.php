@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Database\IamPostgresConnector;
+use App\Listeners\RecordAuthenticationEvents;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -24,5 +26,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind('db.connector.pgsql', IamPostgresConnector::class);
     }
 
-    public function boot(): void {}
+    public function boot(): void
+    {
+        Event::subscribe(RecordAuthenticationEvents::class);
+    }
 }

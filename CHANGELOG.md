@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Tenant audit log (ADR-0037): append-only for every database role, per-tenant SHA-256 hash chain computed by PostgreSQL, `audit:verify` command, sign-in and two-factor events recorded, server-generated request ids on every response.
 - Sign-in for tenant users (ADR-0035): Fortify with mandatory two-factor authentication and recovery codes, enumeration-safe password reset, Argon2id hashing, Turkish and English screens (Inertia + React + TypeScript), per-tenant rate limits, translation parity test.
 - À-la-carte cost calculator: visitors add and remove agent teams, countries, AI voice agent campaigns and WhatsApp messages by country and type; the order is remembered in the visitor's browser; approximate-estimate disclaimer. The public build now fails if any infrastructure supplier name or supplier price source would be published.
 - Web application foundation (`web/`, Laravel 13 on PHP 8.5, ADR-0034): tenants and hostnames, users, database-enforced tenant isolation (forced row-level security, application role without BYPASSRLS), tenant resolution by hostname, `tenant:provision` command, isolation test suite, CI job `web` (Pint, Larastan level 8, PHPUnit on PostgreSQL 18).

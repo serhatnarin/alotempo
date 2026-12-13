@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -17,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so every log line and audit event of the request carries it.
+        $middleware->prepend(AssignRequestId::class);
+
         // The tenant must be bound before anything loads the signed-in user,
         // because users are only visible inside their tenant; the locale
         // depends on both. Each prepend lands directly before Authenticate,
