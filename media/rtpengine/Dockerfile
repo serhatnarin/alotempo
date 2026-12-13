@@ -5,9 +5,7 @@
 # no transcoding: FreeSWITCH owns codecs; rtpengine relays, converts
 # WebRTC (ICE, DTLS-SRTP, rtcp-mux) and SDES-SRTP to plain RTP.
 
-ARG DEBIAN_IMAGE=debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
-
-FROM ${DEBIAN_IMAGE} AS build
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS build
 ARG RTPENGINE_VERSION=mr26.3.1.6
 ARG RTPENGINE_COMMIT=cc316a53f14519d5b2b3c48be1175b9464df034d
 RUN apt-get update \
@@ -27,7 +25,7 @@ RUN cd daemon \
         | xargs -r dpkg -S | cut -d: -f1 | sort -u > /opt/rtpengine/runtime-packages \
     && cat /opt/rtpengine/runtime-packages
 
-FROM ${DEBIAN_IMAGE} AS runtime
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS runtime
 COPY --from=build /opt/rtpengine /opt/rtpengine
 # Runtime libraries are exactly the packages the binary links against.
 RUN apt-get update \
@@ -36,5 +34,9 @@ RUN apt-get update \
     && ! { ldd /opt/rtpengine/bin/rtpengine | grep 'not found'; } \
     && useradd --no-create-home --uid 10002 --shell /usr/sbin/nologin rtpengine
 COPY entrypoint.sh /usr/local/bin/rtpengine-entrypoint
+COPY healthcheck.sh /usr/local/bin/rtpengine-healthcheck
 USER rtpengine
+# The metrics endpoint answers only while the daemon's control loop runs.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
+    CMD ["/usr/local/bin/rtpengine-healthcheck"]
 ENTRYPOINT ["/usr/local/bin/rtpengine-entrypoint"]

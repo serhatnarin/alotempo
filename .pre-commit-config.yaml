@@ -64,6 +64,9 @@ repos:
         # configuration; their own CI files would otherwise be scanned.
         args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, dockerfile, --skip-download,
                --skip-path, web/vendor, --skip-path, web/node_modules, --skip-path, site/node_modules]
+        # The upstream trigger ignores Dockerfiles; CI scans them, so a push
+        # that only changes a Dockerfile must scan too.
+        files: (\.(tf|ya?ml|json|template)|(^|/)Dockerfile)$
         stages: [pre-push]
 
   - repo: local
