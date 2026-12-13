@@ -9,7 +9,7 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 | --- | --- | --- | --- |
 | M0 Foundations | Accounts, repo, CI, Terraform baseline, tenancy core, identity, voice lab | Staging rebuilt from code; test call with MOS ≥ 4.0; isolation harness passes | Nearly done. Test call through our own media plane still open. |
 | M1 MVP | Omnipulse live on voice; console, ledger, Zoho Books invoices | Two-week pilot at SLO; invoice equals ledger | In progress. Web app live in staging and production; media plane and call control built but not deployed; ledger not started. |
-| M2 Beta and GA | WhatsApp messaging and calling, wholesale routes, BYOC carriers, API and webhooks, AI text assist, SSO | Three tenants live; external pen test passed | Not started. BYOC moved in from "later" (13 Dec). |
+| M2 Beta and GA | WhatsApp messaging and calling, wholesale routes, BYOC carriers, domain and e-mail shop, API and webhooks, AI text assist, SSO | Three tenants live; external pen test passed | Not started. BYOC moved in from "later" (13 Dec). |
 | M3 Enterprise scale | Voice AI at scale, mobile apps, global TURN, predictive dialler, WFM, ISO 27001/SOC 2 | 500 concurrent agents at SLO; certification | Voice AI pilot started early (see below). |
 
 ## Done
@@ -31,6 +31,7 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 - **AI voice pilot started early.** Outbound AI agents run on ElevenLabs through the Telnyx number: Elif (Turkish, dental tourism), Alina (Russian) and Layla (Glambils fashion, Turkish/English/Arabic). Calls work end to end; dates, silence handling and tone were tuned from real calls. Long-term design: ADR-0031 (EU environment, our own "brain"); Enterprise quote e-mail is ready to send now that the website is live.
 - **Second tenant candidate.** Glambils (Dubai) could become tenant #2. A UAE caller number needs du or e& plus TDRA telemarketing approval; no self-serve option exists.
 - **Russia route parked** (licensing and sanctions questions).
+- **Tenant addresses decided (13 Dec, ADR-0050).** Every call centre gets `<slug>.alotempo.com`. Tenants can connect their own domain with a guided, checked setup, and later buy domains and Google Workspace e-mail through us (at cost until SellTickets becomes a Google partner).
 - **Database sign-in.** PostgreSQL 16+ role rules forced the master onto IAM sign-in (ADR-0049).
 
 ## Next (in order)
@@ -42,12 +43,13 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 5. Call recording with announcement and consent.
 6. Wallet, ledger and Zoho Books invoices (M1 gate).
 7. BYOC carrier trunks per tenant.
-8. Omnipulse CRM integration for AI call results (other thread).
+8. Own-domain wizard (connect a domain the tenant owns), then the domain shop and Google Workspace e-mail (M2).
+9. Omnipulse CRM integration for AI call results (other thread).
 
 ## Waiting on the owner
 
-- Tenant address choice (decision card).
 - SES production access request in AWS.
 - Telnyx Turkish route fix (ticket) or DIDWW / Turkish entity choice.
 - Data Processing Agreement with Omnipulse.
 - ElevenLabs Enterprise quote e-mail (ready to send).
+- Registrar for domain sales, and how Google Workspace is billed before partner status (open items 14 and 15).
