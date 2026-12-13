@@ -165,10 +165,22 @@ class MediaNodeTest(unittest.TestCase):
         self.assertEqual(sip.final()[0], 503)
 
     def test_logs_contain_no_phone_numbers_or_sip_users(self) -> None:
-        time.sleep(1)
-        log = subprocess.run(LOGS, capture_output=True, text=True, check=True)
-        output = log.stdout + log.stderr
-        self.assertIn("sofia/edge/", output)  # the calls above were logged
+        # Place a call of our own so the check never depends on test order,
+        # then wait for FreeSWITCH's log thread and the redaction filter to
+        # deliver its lines (logging is asynchronous).
+        sip = Sip(EDGE)
+        self.addCleanup(sip.close)
+        sip.invite(uuid.uuid4().hex, [])
+        sip.final()
+        output = ""
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            log = subprocess.run(LOGS, capture_output=True, text=True, check=True)
+            output = log.stdout + log.stderr
+            if "sofia/edge/" in output:
+                break
+            time.sleep(0.5)
+        self.assertIn("sofia/edge/", output)  # calls were logged
         self.assertNotIn(CALLER.lstrip("+"), output)
         self.assertNotIn("queue-a@", output)
 
