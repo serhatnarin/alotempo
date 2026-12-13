@@ -1,0 +1,17 @@
+// Hosting for the public alotempo.com site (ADR-0045): static assets only, no Worker code.
+// Deployed by CI (job site-deploy) from the artefact the site job built and verified.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "alotempo-website",
+  "account_id": "9c40bf3a81d00781ff6d6629d45345a0",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "alotempo.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

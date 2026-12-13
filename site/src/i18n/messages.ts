@@ -117,6 +117,9 @@ const en = {
     "Headsets and other hardware.",
   ],
   footer: "alotempo is built and operated by SellTickets Ltd.",
+  notFoundTitle: "Page not found",
+  notFoundBody: "This page does not exist or has moved.",
+  notFoundLink: "Go to the cost calculator",
 } as const;
 
 export type Messages = { readonly [K in keyof typeof en]: (typeof en)[K] extends readonly string[] ? readonly string[] : string };
@@ -230,6 +233,9 @@ const tr: Messages = {
     "Kulaklık ve diğer donanımlar.",
   ],
   footer: "alotempo, SellTickets Ltd tarafından geliştirilir ve işletilir.",
+  notFoundTitle: "Sayfa bulunamadı",
+  notFoundBody: "Bu sayfa yok ya da taşındı.",
+  notFoundLink: "Maliyet hesaplayıcıya git",
 };
 
 export const messages: Record<Lang, Messages> = { en, tr };

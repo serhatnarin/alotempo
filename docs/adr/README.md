@@ -48,3 +48,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0042](0042-call-routing-data-and-agent-reservation.md) | Call routing data and agent reservation | accepted |
 | [0043](0043-call-control-instance-leases.md) | Call-control instance leases | accepted |
 | [0044](0044-call-wrap-up-notes.md) | Call wrap-up notes | accepted |
+| [0045](0045-public-website-hosting.md) | Hosting and releasing the public alotempo.com website | accepted |

@@ -1,0 +1,23 @@
+---
+// Served by the host for any unknown path (wrangler.jsonc: not_found_handling = 404-page), in both languages.
+import Base from "../layouts/Base.astro";
+import { messages } from "../i18n/messages";
+
+const en = messages.en;
+const tr = messages.tr;
+---
+
+<Base lang="en" title={`${en.notFoundTitle} · alotempo`} description={en.notFoundBody} canonical="/en/cost-calculator/" alternate={{ lang: "tr", href: "/tr/cost-calculator/" }} noindex>
+  <section class="nf">
+    <h1>{en.notFoundTitle}</h1>
+    <p>{en.notFoundBody} <a href="/en/cost-calculator/">{en.notFoundLink}</a></p>
+    <p lang="tr">{tr.notFoundTitle}. {tr.notFoundBody} <a href="/tr/cost-calculator/">{tr.notFoundLink}</a></p>
+  </section>
+</Base>
+
+<style>
+  .nf { padding-block: clamp(48px, 10vw, 120px); }
+  h1 { font-size: clamp(34px, 5vw, 56px); letter-spacing: -0.02em; margin: 0 0 16px; }
+  p { color: var(--muted); font-size: 18px; }
+  a { color: var(--ink); }
+</style>

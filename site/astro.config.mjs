@@ -7,6 +7,7 @@ export default defineConfig({
   site: "https://alotempo.com",
   output: "static",
   trailingSlash: "always",
-  build: { format: "directory" },
+  // Stylesheets always as files, never inline, so the Content-Security-Policy needs no unsafe-inline (public/_headers).
+  build: { format: "directory", inlineStylesheets: "never" },
   devToolbar: { enabled: false },
 });

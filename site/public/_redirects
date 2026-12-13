@@ -1,0 +1,4 @@
+# The site has one page so far; send visitors straight to it (ADR-0045).
+/     /en/cost-calculator/ 302
+/en/  /en/cost-calculator/ 302
+/tr/  /tr/cost-calculator/ 302

@@ -35,3 +35,7 @@ All prices are data in `src/data/pricing/`:
 - `defaults.json`: the calculator's starting inputs (Omnipulse sizing).
 
 To update a price: change the value, update `checkedOn` and the source, run `npm test && npm run build`, and commit. Customer prices are derived at build time (`src/lib/pricing/ratecard.ts`); never hand-edit a customer price.
+
+## Hosting and release
+
+[ADR-0045](../docs/adr/0045-public-website-hosting.md). CI job `site-deploy` publishes the verified `dist/` artefact to https://alotempo.com on every green push to `main` (`wrangler.jsonc`), then smoke-tests it. Security headers live in `public/_headers`, redirects in `public/_redirects`. Never deploy by hand and never deploy `dist-internal/`. Rollback: `npx wrangler rollback` or revert the commit and push.
