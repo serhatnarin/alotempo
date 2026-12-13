@@ -123,10 +123,11 @@ data "aws_iam_policy_document" "build_common" {
     resources = ["*"]
   }
 
-  # The workloads stack resolves the web image tag to its digest.
+  # The workloads stack resolves the web image tag to its digest
+  # (aws_ecr_image reads the image, then its repository for the URI).
   statement {
     sid       = "ReadTheAppImage"
-    actions   = ["ecr:DescribeImages"]
+    actions   = ["ecr:DescribeImages", "ecr:DescribeRepositories"]
     resources = [local.app_repository_arn]
   }
 }

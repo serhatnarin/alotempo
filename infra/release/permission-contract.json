@@ -536,9 +536,10 @@
         "plan",
         "apply"
       ],
-      "why": "web image digest",
+      "why": "web image digest (aws_ecr_image: DescribeImages, then DescribeRepositories for the URI)",
       "actions": [
-        "ecr:DescribeImages"
+        "ecr:DescribeImages",
+        "ecr:DescribeRepositories"
       ],
       "resources": [
         "arn:aws:ecr:${region}:${account}:repository/alotempo/app"
