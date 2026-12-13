@@ -579,6 +579,18 @@
       "context": {
         "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
       }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "migration failure log",
+      "actions": [
+        "logs:GetLogEvents"
+      ],
+      "resources": [
+        "arn:aws:logs:${region}:${account}:log-group:/alotempo/${env}/migrate:log-stream:migrate/migrate/example"
+      ]
     }
   ]
 }

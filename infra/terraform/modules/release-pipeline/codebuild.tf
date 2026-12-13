@@ -284,6 +284,13 @@ data "aws_iam_policy_document" "apply_changes" {
     }
   }
 
+  # A failed migration prints its own log so the release says why.
+  statement {
+    sid       = "ReadMigrationLogs"
+    actions   = ["logs:GetLogEvents"]
+    resources = ["arn:${local.partition}:logs:${local.region}:${local.account_id}:log-group:/alotempo/${var.name}/migrate:log-stream:migrate/*"]
+  }
+
   statement {
     sid       = "HandWorkloadRolesToEcsTasks"
     actions   = ["iam:PassRole"]

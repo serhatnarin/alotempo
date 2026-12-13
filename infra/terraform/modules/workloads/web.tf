@@ -108,6 +108,7 @@ resource "terraform_data" "migrate" {
       SECURITY_GROUP  = aws_security_group.web.id
       ROLE_ARN        = var.run_task_role_arn
       AWS_REGION      = data.aws_region.current.region
+      LOG_GROUP       = local.p["migrate/log-group-name"]
     }
   }
 }
