@@ -68,11 +68,15 @@ printf '%s' "$EVENT_SOCKET_PASSWORD" > "$run/event-socket-password"
 unset EVENT_SOCKET_PASSWORD
 
 # FreeSWITCH stays PID 1 (signals, exit status); its console output goes
-# through the redaction filter. The filter masks SIP user parts and digit
-# runs of 7 to 15 (E.164 numbers) that stand alone.
+# through the redaction filter. The filter masks SIP user parts, the user
+# part of channel names (sofia/<profile>/<user>@, where a leading + is
+# URL-encoded as %2B), and digit runs of 7 to 15 (E.164 numbers) that stand
+# alone.
 mkfifo "$run/console"
 sed -u -E \
 	-e 's/(sips?:)[^@;>" ]+@/\1[redacted]@/g' \
+	-e 's#(sofia/[A-Za-z0-9_-]+/)[^]@ /[]+@#\1[redacted]@#g' \
+	-e 's/%2[Bb][0-9]{7,15}/[number]/g' \
 	-e 's/(^|[^0-9A-Za-z.:-])\+?[0-9]{7,15}([^0-9A-Za-z.-]|$)/\1[number]\2/g' \
 	-e 's/(^|[^0-9A-Za-z.:-])\+?[0-9]{7,15}([^0-9A-Za-z.-]|$)/\1[number]\2/g' \
 	< "$run/console" &
