@@ -18,7 +18,7 @@ Frameworks: EU GDPR, Turkish KVKK (Law No. 6698, including the 2024 cross-border
 - Recordings encrypted with per-tenant keys; playback and download are permissioned and audited; downloads watermarked/expiring links.
 
 ## Retention and deletion
-- Every data category has a tenant-configurable retention period within platform bounds, enforced by scheduled jobs with audit evidence. Defaults (until tenants configure): recordings 90 days, transcripts and AI summaries 90 days, call detail records 2 years (billing/legal), audit logs 2 years, application logs 30 days, backups 35 days.
+- Every data category has a tenant-configurable retention period within platform bounds, enforced by scheduled jobs with audit evidence. Defaults (until tenants configure): recordings 90 days, transcripts and AI summaries 90 days, call detail records 2 years (billing/legal), audit logs 2 years, application and server logs 1 year (ADR-0046; they contain no PII, call content or secrets), backups 35 days.
 - Data subject requests (access, erasure, rectification, portability) supported via tenant-admin tools and API within statutory deadlines (GDPR one month; KVKK 30 days).
 - Tenant off-boarding: full export in open formats, then verified deletion including crypto-shredding of tenant keys; deletion certificate issued.
 
