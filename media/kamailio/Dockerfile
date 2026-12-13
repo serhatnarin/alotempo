@@ -9,7 +9,7 @@ FROM ${DEBIAN_IMAGE} AS build
 ARG KAMAILIO_VERSION=6.1.6
 ARG KAMAILIO_COMMIT=1f8fd8d192ec19b6bc43566a1dd48004b15b22ba
 # Exactly the modules kamailio.cfg loads.
-ARG KAMAILIO_MODULES="auth auth_ephemeral cfgutils corex counters ctl dialog dispatcher dmq dmq_usrloc htable ipops jsonrpcs kex maxfwd nathelper path permissions pike pv registrar rr rtpengine sanity sdpops siputils sl textops textopsx tls tm tmx topoh usrloc websocket xhttp xhttp_prom xlog"
+ARG KAMAILIO_MODULES="auth auth_ephemeral cfgutils corex counters ctl dialog dispatcher dmq dmq_usrloc htable ipops jsonrpcs kex maxfwd nathelper permissions pike pv registrar rr rtpengine sanity sdpops siputils sl textops textopsx tls tm tmx topoh usrloc websocket xhttp xhttp_prom xlog"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         bison build-essential ca-certificates flex git libssl-dev libunistring-dev pkg-config \

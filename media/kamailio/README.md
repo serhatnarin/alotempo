@@ -17,8 +17,8 @@ Environment (set by the ECS task definition; secrets from Secrets Manager):
 - `SIP_EPHEMERAL_SECRET`, `SIP_EPHEMERAL_SECRET_PREVIOUS`: HMAC keys for agent credentials (two, for rotation without dropping registrations).
 - `TOPOLOGY_MASK_KEY`: key for topology hiding towards carriers and browsers.
 - `TLS_CERTIFICATE_PEM`, `TLS_PRIVATE_KEY_PEM`: exported ACM certificate for the edge names.
-- `DISPATCHER_LIST`: set 1 = FreeSWITCH nodes; sets 100 and above = carrier gateways, attribute `srtp=required` where the carrier supports SRTP.
-- `ADDRESS_LIST`: group 1 = carrier signalling ranges (tag = carrier id), group 2 = internal nodes.
+- `DISPATCHER_LIST`: set 1 = FreeSWITCH nodes (sent from the `internal` socket by default); sets 100 and above = carrier gateways with attributes `sockname=carrier` and `srtp=required` where the carrier supports SRTP.
+- `ADDRESS_LIST`: group 1 = carrier signalling ranges (tag = carrier id), group 2 = FreeSWITCH nodes and call control, group 3 = the peer edge node.
 
 The root filesystem is read-only; `/run/kamailio` must be a tmpfs owned by uid 10001.
 
@@ -32,4 +32,4 @@ The web app issues a username `<unix expiry>:<user id>` and the password `base64
 
 ## Tests
 
-`tests/run-tests.sh <image>` runs the image as ECS does and checks health, metrics, the WebSocket rules, credential acceptance, rotation, expiry, identity binding, draining, and that no secret reaches the logs. CI job `media-edge`.
+`media/tests/run-tests.sh` runs two nodes and rtpengine as an edge node runs them and checks health, metrics, the WebSocket rules, credential acceptance, rotation, expiry, identity binding, draining, calls in both directions between a browser and the media pool (WebRTC on the outside, plain RTP inside, hidden topology, in-dialog requests), calls for an agent registered on the peer node, the carrier SRTP policy, and that no secret reaches the logs. CI job `media-edge`.

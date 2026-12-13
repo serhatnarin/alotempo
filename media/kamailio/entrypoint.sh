@@ -13,16 +13,15 @@ is_ipv4() {
 	printf '%s' "$1" | grep -Eq '^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])$'
 }
 
-for var in PRIVATE_IP PUBLIC_IP DMQ_PEER_IP; do
-	eval "value=\${$var:-}"
-	is_ipv4 "$value" || fail "$var must be an IPv4 address"
-done
+is_ipv4 "${PRIVATE_IP:-}" || fail "PRIVATE_IP must be an IPv4 address"
+is_ipv4 "${PUBLIC_IP:-}" || fail "PUBLIC_IP must be an IPv4 address"
+is_ipv4 "${DMQ_PEER_IP:-}" || fail "DMQ_PEER_IP must be an IPv4 address"
 printf '%s' "${SIP_DOMAIN:-}" | grep -Eq '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$' \
 	|| fail "SIP_DOMAIN must be a lower-case host name"
-for var in SIP_EPHEMERAL_SECRET SIP_EPHEMERAL_SECRET_PREVIOUS TOPOLOGY_MASK_KEY; do
-	eval "value=\${$var:-}"
-	[ "${#value}" -ge 32 ] || fail "$var must be at least 32 characters"
-done
+long_enough() { [ "${#1}" -ge 32 ]; }
+long_enough "${SIP_EPHEMERAL_SECRET:-}" || fail "SIP_EPHEMERAL_SECRET must be at least 32 characters"
+long_enough "${SIP_EPHEMERAL_SECRET_PREVIOUS:-}" || fail "SIP_EPHEMERAL_SECRET_PREVIOUS must be at least 32 characters"
+long_enough "${TOPOLOGY_MASK_KEY:-}" || fail "TOPOLOGY_MASK_KEY must be at least 32 characters"
 [ -n "${TLS_CERTIFICATE_PEM:-}" ] || fail "TLS_CERTIFICATE_PEM is required"
 [ -n "${TLS_PRIVATE_KEY_PEM:-}" ] || fail "TLS_PRIVATE_KEY_PEM is required"
 [ -n "${DISPATCHER_LIST:-}" ] || fail "DISPATCHER_LIST is required"

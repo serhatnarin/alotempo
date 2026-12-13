@@ -160,17 +160,19 @@ jobs:
           exit 1
 
   media-edge:
-    name: SIP edge image (Kamailio build, configuration check, behaviour tests)
+    name: Edge node images (Kamailio, rtpengine) and call-path tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the image (pinned Debian, Kamailio verified against its release commit)
-        run: docker build --tag alotempo-kamailio-test media/kamailio
-      - name: Behaviour tests (read-only root, unprivileged, no secrets in logs)
-        run: media/kamailio/tests/run-tests.sh alotempo-kamailio-test
+      - name: Build the images (pinned Debian, upstream sources verified against release commits)
+        run: |
+          docker build --tag alotempo-kamailio-test media/kamailio
+          docker build --tag alotempo-rtpengine-test media/rtpengine
+      - name: Edge tests (two Kamailio nodes and rtpengine as on an edge node; no secrets in logs)
+        run: media/tests/run-tests.sh alotempo-kamailio-test alotempo-rtpengine-test
 
   terraform-organization:
     name: Terraform plan and apply (organization)
