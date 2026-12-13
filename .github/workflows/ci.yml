@@ -709,6 +709,19 @@ jobs:
         run: terraform show -no-color workloads-staging.tfplan >> "$GITHUB_STEP_SUMMARY"
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve workloads-staging.tfplan
+      - name: Smoke test staging through the tunnel
+        run: |
+          set -euo pipefail
+          # End to end: Cloudflare edge, tunnel connector, Service Connect and a
+          # web task. A healthy service behind an unreachable path still fails.
+          for attempt in $(seq 1 30); do
+            code="$(curl -sS -o /dev/null -w '%{http_code}' https://staging.alotempo.com/up || true)"
+            [ "$code" = "200" ] && { echo "staging answers /up with 200."; exit 0; }
+            echo "Attempt ${attempt}: /up answered ${code}."
+            sleep 20
+          done
+          echo "::error::https://staging.alotempo.com/up did not answer 200 within 10 minutes"
+          exit 1
 
   release-production:
     name: Hand the release to production (owner approval in AWS)

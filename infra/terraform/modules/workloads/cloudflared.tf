@@ -108,4 +108,17 @@ resource "aws_ecs_service" "cloudflared" {
     enabled   = true
     namespace = local.p["service-connect/namespace-arn"]
   }
+
+  # A Service Connect client learns the namespace's endpoints only when its
+  # tasks start, so connector tasks started before the web service existed
+  # (or before its endpoint changed) answer the tunnel with 502. Roll the
+  # connectors, one task at a time with the minimum above, whenever the web
+  # service or its published endpoint changes.
+  force_new_deployment = true
+  triggers = {
+    web_endpoint = sha256(jsonencode({
+      service  = aws_ecs_service.web.id
+      endpoint = aws_ecs_service.web.service_connect_configuration
+    }))
+  }
 }
