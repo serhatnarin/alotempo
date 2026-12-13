@@ -12,6 +12,7 @@ use App\Http\Controllers\Settings\PhoneNumbersController;
 use App\Http\Controllers\Settings\UserRolesController;
 use App\Http\Controllers\Settings\UsersController;
 use App\Http\Controllers\Telephony\AgentStatusController;
+use App\Http\Controllers\Telephony\CallsController;
 use App\Http\Controllers\Telephony\DeskController;
 use App\Http\Controllers\Telephony\SipCredentialsController;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -63,6 +64,9 @@ Route::middleware([IdentifyTenant::class, SetLocale::class, HandleInertiaRequest
                     Route::delete('/settings/dial-prefixes/{prefix}', [DialPrefixesController::class, 'destroy'])->name('settings.dial-prefixes.destroy');
                 });
             });
+
+            // Authorised in the controller: any of calls.monitor, reports.view or calls.handle.
+            Route::get('/calls', [CallsController::class, 'index'])->name('calls');
 
             Route::get('/desk', [DeskController::class, 'show'])
                 ->middleware('can:'.Permission::CallsHandle->value)->name('desk');

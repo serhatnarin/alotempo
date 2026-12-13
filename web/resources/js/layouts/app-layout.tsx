@@ -20,6 +20,11 @@ export default function AppLayout({ title, children }: { title: string; children
                         <Link href="/dashboard" className="text-neutral-700 hover:text-neutral-950">
                             {t('Dashboard')}
                         </Link>
+                        {(can('calls.monitor') || can('reports.view') || can('calls.handle')) && (
+                            <Link href="/calls" className="text-neutral-700 hover:text-neutral-950">
+                                {t('Calls')}
+                            </Link>
+                        )}
                         {can('calls.handle') && (
                             <Link href="/desk" className="text-neutral-700 hover:text-neutral-950">
                                 {t('Desk')}

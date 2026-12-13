@@ -40,7 +40,7 @@ export function isE164(value: string): boolean {
     return E164.test(value);
 }
 
-/** "+905321234567" → "+90 53* *** **67": enough to recognise, not to dial (rulebook 04). */
+/** "+905321234567" → "+90 53******67": enough to recognise, not to dial (rulebook 04). */
 export function maskNumber(value: string): string {
     if (!isE164(value)) {
         return '';
