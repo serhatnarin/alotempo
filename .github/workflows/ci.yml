@@ -142,7 +142,7 @@ jobs:
             -e APP_KEY="$app_key" -e DB_HOST=127.0.0.1 \
             -e DB_PASSWORD=ci-only-app -e DB_OWNER_PASSWORD=ci-only-owner \
             -e DB_ADMIN_USERNAME=postgres -e DB_ADMIN_PASSWORD=ci-only-superuser \
-            alotempo-web-test php artisan test
+            alotempo-web-test vendor/bin/phpunit --display-warnings --display-notices --display-deprecations
       - name: Runtime image builds and serves its health check
         run: |
           set -euo pipefail
