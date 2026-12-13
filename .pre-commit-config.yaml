@@ -85,6 +85,12 @@ repos:
         entry: web/vendor/bin/pint --test --config web/pint.json
         language: system
         files: ^web/.*\.php$
+      - id: call-control-checks
+        name: Call control (gofmt, vet, unit tests)
+        entry: scripts/call-control-checks.sh
+        language: system
+        pass_filenames: false
+        files: ^call-control/
       - id: web-tests
         name: Web test suite against PostgreSQL with row-level security
         entry: bash -c 'cd web && php artisan test'

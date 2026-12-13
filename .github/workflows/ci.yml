@@ -46,7 +46,7 @@ jobs:
       - name: Run every hook on every file
         run: pre-commit run --all-files --show-diff-on-failure --hook-stage pre-push
         env:
-          SKIP: web-pint,web-tests  # run by the web job inside its pinned PHP image
+          SKIP: web-pint,web-tests,call-control-checks  # run by the web and call-control jobs inside their pinned images
 
   secrets-history:
     name: Secret scan (full history)
@@ -158,6 +158,48 @@ jobs:
           done
           docker logs web-smoke
           exit 1
+
+  call-control:
+    name: Call control (vet, static analysis, vulnerabilities, unit and database tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-only-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the test and runtime images (pinned Go, verified modules)
+        run: |
+          docker build --target test --tag alotempo-call-control-test call-control
+          docker build --target runtime --tag alotempo-call-control call-control
+      - name: Known vulnerabilities in reachable code (Go vulnerability database)
+        run: docker run --rm alotempo-call-control-test govulncheck ./...
+      - name: Create the database roles and migrate the schema (web migrations own it)
+        env:
+          PGPASSWORD: ci-only-superuser
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -v owner_password=ci-only-owner -v app_password=ci-only-app -v call_control_password=ci-only-call-control \
+            -f web/database/roles/local-and-ci.sql
+          docker build --target test --tag alotempo-web-test web
+          docker run --rm --network host \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e DB_HOST=127.0.0.1 -e DB_DATABASE=alotempo_test \
+            -e DB_OWNER_PASSWORD=ci-only-owner \
+            alotempo-web-test php artisan migrate --database=pgsql_owner --force --no-interaction
+      - name: Database tests as the call-control role (isolation, reservation races, call records)
+        run: >-
+          docker run --rm --network host
+          -e CALL_CONTROL_TEST_DSN="postgres://alotempo_call_control:ci-only-call-control@127.0.0.1:5432/alotempo_test?sslmode=disable"
+          -e CALL_CONTROL_TEST_OWNER_DSN="postgres://alotempo_owner:ci-only-owner@127.0.0.1:5432/alotempo_test?sslmode=disable"
+          alotempo-call-control-test go test -tags integration -race -count=1 ./internal/store/
 
   media-edge:
     name: Call server images (Kamailio, rtpengine, FreeSWITCH) and call-path tests
