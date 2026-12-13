@@ -65,10 +65,21 @@ final readonly class AssignRoles
     }
 
     /**
+     * Checks that an actor may hand out these roles, for flows that grant
+     * roles later (invitations) and must refuse at request time.
+     *
+     * @param  list<Role>  $roles
+     */
+    public function assertMayGrant(array $roles, ?User $actor): void
+    {
+        $this->authorise(null, array_map(fn (Role $r): string => $r->value, $roles), [], $actor);
+    }
+
+    /**
      * @param  list<string>  $added
      * @param  list<string>  $removed
      */
-    private function authorise(User $user, array $added, array $removed, ?User $actor): void
+    private function authorise(?User $user, array $added, array $removed, ?User $actor): void
     {
         $owner = Role::Owner->value;
         $touchesOwner = in_array($owner, $added, true) || in_array($owner, $removed, true);
@@ -81,7 +92,7 @@ final readonly class AssignRoles
             if ($touchesOwner && ! $actor->hasPermission(Permission::OwnersAssign)) {
                 throw ValidationException::withMessages(['roles' => __('Only an owner can grant or remove the owner role.')]);
             }
-            if (in_array($owner, $removed, true) && $actor->is($user)) {
+            if (in_array($owner, $removed, true) && $user !== null && $actor->is($user)) {
                 throw ValidationException::withMessages(['roles' => __('Another owner must remove your owner role.')]);
             }
         }

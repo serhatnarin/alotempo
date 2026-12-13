@@ -17,7 +17,14 @@ final class TranslationParityTest extends TestCase
         $missing = [];
 
         foreach (File::allFiles(resource_path('js')) as $file) {
-            preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/", $file->getContents(), $matches);
+            $source = $file->getContents();
+            preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)+)'/", $source, $matches);
+            // Label maps (const X_LABELS = { key: 'English' }) are translated through t() too.
+            preg_match_all('/const [A-Z_]+_LABELS\b[^=]*=\s*\{([^}]*)\}/', $source, $maps);
+            foreach ($maps[1] as $map) {
+                preg_match_all("/:\\s*'((?:[^'\\\\]|\\\\.)+)'/", $map, $labels);
+                array_push($matches[1], ...$labels[1]);
+            }
             foreach ($matches[1] as $key) {
                 if (! array_key_exists($key, $turkish)) {
                     $missing[] = "{$key} ({$file->getRelativePathname()})";
@@ -34,7 +41,7 @@ final class TranslationParityTest extends TestCase
         $turkish = File::json(lang_path('tr.json'));
         $missing = [];
 
-        foreach (File::allFiles(app_path()) as $file) {
+        foreach ([...File::allFiles(app_path()), ...File::allFiles(resource_path('views'))] as $file) {
             preg_match_all("/\\b__\\('((?:[^'\\\\]|\\\\.)+)'/", $file->getContents(), $matches);
             foreach ($matches[1] as $key) {
                 // Keys with a dot and no space are entries of lang/*/*.php files.

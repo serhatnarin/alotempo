@@ -12,6 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A subscribing contact centre (data controller). Row-level security keys
  * this table on its own id, so a request sees only the tenant it is bound to.
+ *
+ * @property string $id
+ * @property string $slug
+ * @property string $name
+ * @property string $default_locale
+ * @property string $status
  */
 #[Fillable(['slug', 'name', 'default_locale', 'status'])]
 final class Tenant extends Model
