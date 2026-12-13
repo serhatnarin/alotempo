@@ -11,6 +11,7 @@ package store
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -45,8 +46,16 @@ func setup(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { pool.Close(); _ = owner.Close(ctx) })
-	return &fixture{t: t, ctx: ctx, owner: owner, store: New(pool), pool: pool}
+	st := New(pool, uuid7(t))
+	if err := st.Register(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = st.Deregister(context.Background())
+		pool.Close()
+		_ = owner.Close(ctx)
+	})
+	return &fixture{t: t, ctx: ctx, owner: owner, store: st, pool: pool}
 }
 
 func uuid7(t *testing.T) string {
@@ -307,5 +316,65 @@ func TestCallControlCannotChangeWhatItDoesNotOwn(t *testing.T) {
 	})
 	if err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Errorf("delete call records: %v", err)
+	}
+}
+
+func TestReservationsOfADeadInstanceAreReleased(t *testing.T) {
+	f := setup(t)
+	a := f.tenant(2)
+
+	// A second instance reserves an agent, starts a call record and dies.
+	dead := New(f.pool, uuid7(t))
+	if err := dead.Register(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	call := uuid7(t)
+	agent, found, err := dead.ReserveAgent(f.ctx, a.id, a.queue, call, nil)
+	if err != nil || !found {
+		t.Fatalf("reserve: %v %v", found, err)
+	}
+	if err := dead.StartCallRecord(f.ctx, CallRecord{ID: call, TenantID: a.id, Direction: "inbound", ToE164: a.e164, StartedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	// The live instance holds the other agent; that must survive.
+	liveCall := uuid7(t)
+	other, _, _ := f.store.ReserveAgent(f.ctx, a.id, a.queue, liveCall, nil)
+
+	// Still alive: nothing released.
+	if n, err := f.store.ReleaseOrphans(f.ctx); err != nil || n != 0 {
+		t.Fatalf("released %d while alive (%v)", n, err)
+	}
+
+	if _, err := f.pool.Exec(f.ctx, "UPDATE call_control_instances SET heartbeat_at = now() - interval '31 seconds' WHERE id = $1", dead.instance); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.store.ReleaseOrphans(f.ctx); err != nil || n != 1 {
+		t.Fatalf("released %d, want 1 (%v)", n, err)
+	}
+	if err := dead.Heartbeat(f.ctx); err != nil {
+		t.Fatalf("stale lease should still renew until pruned: %v", err)
+	}
+
+	again, found, _ := f.store.ReserveAgent(f.ctx, a.id, a.queue, uuid7(t), nil)
+	if !found || again != agent {
+		t.Errorf("freed agent not reservable: %q", again)
+	}
+	if claimed, _ := f.store.ClaimAgentForOutbound(f.ctx, a.id, other, uuid7(t)); claimed {
+		t.Error("the live instance's reservation was released")
+	}
+
+	var cause string
+	if err := f.owner.QueryRow(f.ctx, `
+		WITH bound AS (SELECT set_config('app.tenant_id', $1, false))
+		SELECT r.hangup_cause FROM bound, call_records r WHERE r.id = $2 AND r.ended_at IS NOT NULL`, a.id, call).Scan(&cause); err != nil || cause != "CALL_CONTROL_LOST" {
+		t.Errorf("orphaned call record cause = %q (%v)", cause, err)
+	}
+}
+
+func TestALostLeaseIsReported(t *testing.T) {
+	f := setup(t)
+	gone := New(f.pool, uuid7(t))
+	if err := gone.Heartbeat(f.ctx); !errors.Is(err, ErrLeaseLost) {
+		t.Fatalf("err = %v, want ErrLeaseLost", err)
 	}
 }

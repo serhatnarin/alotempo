@@ -15,13 +15,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Store wraps the connection pool.
+// Store wraps the connection pool. Every reservation it makes names its
+// instance, whose lease (heartbeat) tells the other instances it is alive.
 type Store struct {
-	pool *pgxpool.Pool
+	pool     *pgxpool.Pool
+	instance string
 }
 
-// New wraps an existing pool.
-func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+// New wraps an existing pool for the instance with the given id.
+func New(pool *pgxpool.Pool, instanceID string) *Store {
+	return &Store{pool: pool, instance: instanceID}
+}
 
 // Ping checks the database is reachable.
 func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
@@ -147,10 +151,10 @@ func (s *Store) ReserveAgent(ctx context.Context, tenantID, queueID, callID stri
 				LIMIT 1
 				FOR UPDATE OF a SKIP LOCKED
 			)
-			UPDATE agent_states s SET active_call_id = $2
+			UPDATE agent_states s SET active_call_id = $2, reserved_by = $4
 			FROM candidate
 			WHERE s.user_id = candidate.user_id
-			RETURNING s.user_id`, queueID, callID, exclude).Scan(&userID)
+			RETURNING s.user_id`, queueID, callID, exclude, s.instance).Scan(&userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -168,7 +172,7 @@ func (s *Store) ReserveAgent(ctx context.Context, tenantID, queueID, callID stri
 func (s *Store) ClaimAgentForOutbound(ctx context.Context, tenantID, userID, callID string) (bool, error) {
 	var claimed bool
 	err := s.inTenant(ctx, tenantID, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, "UPDATE agent_states SET active_call_id = $2 WHERE user_id = $1 AND active_call_id IS NULL", userID, callID)
+		tag, err := tx.Exec(ctx, "UPDATE agent_states SET active_call_id = $2, reserved_by = $3 WHERE user_id = $1 AND active_call_id IS NULL", userID, callID, s.instance)
 		claimed = tag.RowsAffected() == 1
 		return err
 	})
@@ -186,6 +190,7 @@ func (s *Store) ReleaseAgent(ctx context.Context, tenantID, userID, callID strin
 		_, err := tx.Exec(ctx, `
 			UPDATE agent_states
 			SET active_call_id = NULL,
+			    reserved_by = NULL,
 			    last_call_ended_at = CASE WHEN $3 THEN now() ELSE last_call_ended_at END
 			WHERE user_id = $1 AND active_call_id = $2`, userID, callID, talked)
 		return err

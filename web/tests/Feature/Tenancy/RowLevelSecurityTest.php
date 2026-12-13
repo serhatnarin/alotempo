@@ -73,7 +73,7 @@ final class RowLevelSecurityTest extends TestCase
     {
         $policies = DB::select("SELECT tablename, policyname, roles::text AS roles, cmd FROM pg_policies WHERE schemaname = 'public' AND policyname <> 'tenant_isolation' ORDER BY tablename");
 
-        $this->assertSame(['phone_numbers', 'tenant_domains', 'tenants', 'users'], array_column($policies, 'tablename'));
+        $this->assertSame(['agent_states', 'phone_numbers', 'tenant_domains', 'tenants', 'users'], array_column($policies, 'tablename'));
         foreach ($policies as $policy) {
             $this->assertSame('owner_read', $policy->policyname);
             $this->assertSame('SELECT', $policy->cmd);

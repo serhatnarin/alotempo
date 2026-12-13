@@ -9,6 +9,7 @@ Go service that drives every call on the media plane (ADR-0007, ADR-0041, ADR-00
 - **Agent reservation:** `FOR UPDATE SKIP LOCKED` in PostgreSQL, so any number of instances can run without double-booking an agent.
 - **Isolation:** connects as `alotempo_call_control` (no BYPASSRLS, minimal grants); every tenant query runs in a transaction bound to one tenant.
 - **Privacy:** logs carry call, tenant, queue and agent ids, never phone numbers or names.
+- **Crash safety (ADR-0043):** each instance keeps a lease (heartbeat every 5 s); reservations name their instance; surviving instances release agents held by an instance whose lease is 30 s stale and close those call records as `CALL_CONTROL_LOST`. An instance that loses its lease drains and exits.
 - **Deploys never drop calls:** on SIGTERM it stops accepting new calls, reports 503 on `/health` and waits for calls in progress (`DRAIN_TIMEOUT`).
 
 ## Configuration
@@ -38,4 +39,4 @@ Go service that drives every call on the media plane (ADR-0007, ADR-0041, ADR-00
 
 ## Next
 
-- Instance leases so a reservation held by a crashed instance is released (ADR-0042 follow-up), then the media-plane call-path test through FreeSWITCH to a real call-control process, then deployment next to the media nodes.
+- Media-plane call-path test through FreeSWITCH to a real call-control process, then deployment next to the media nodes.

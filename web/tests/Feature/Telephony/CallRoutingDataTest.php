@@ -194,6 +194,9 @@ final class CallRoutingDataTest extends TestCase
 
         $this->assertTrue($this->columnPrivilege($role, 'agent_states', 'active_call_id', 'UPDATE'));
         $this->assertTrue($this->columnPrivilege($role, 'agent_states', 'last_call_ended_at', 'UPDATE'));
+        $this->assertTrue($this->columnPrivilege($role, 'agent_states', 'reserved_by', 'UPDATE'));
+        $this->assertTrue($this->privilege($role, 'call_control_instances', 'INSERT'));
+        $this->assertFalse($this->privilege('alotempo_app', 'call_control_instances', 'SELECT'));
         $this->assertFalse($this->columnPrivilege($role, 'agent_states', 'status', 'UPDATE'));
         $this->assertFalse($this->columnPrivilege($role, 'agent_states', 'tenant_id', 'UPDATE'));
         $this->assertFalse($this->privilege($role, 'agent_states', 'INSERT'));
@@ -207,7 +210,7 @@ final class CallRoutingDataTest extends TestCase
 
     public function test_only_call_control_may_resolve_tenants_for_numbers_and_agents(): void
     {
-        foreach (['tenant_routing_for_number(text)', 'tenant_id_for_agent(uuid)'] as $function) {
+        foreach (['tenant_routing_for_number(text)', 'tenant_id_for_agent(uuid)', 'tenants_with_orphaned_reservations(interval)'] as $function) {
             $this->assertTrue($this->executes('alotempo_call_control', $function), $function);
             $this->assertFalse($this->executes('alotempo_app', $function), $function);
             $this->assertFalse($this->executes('public', $function), $function);

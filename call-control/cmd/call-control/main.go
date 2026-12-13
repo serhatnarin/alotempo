@@ -107,7 +107,15 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
-	db := store.New(pool)
+	instanceID, err := calls.NewCallID(time.Now())
+	if err != nil {
+		return err
+	}
+	logger = logger.With("instance", instanceID)
+	db := store.New(pool, instanceID)
+	if err := db.Register(ctx); err != nil {
+		return err
+	}
 
 	registry := prometheus.NewRegistry()
 	m := newMetrics(registry)
@@ -158,14 +166,22 @@ func run(logger *slog.Logger) error {
 			errs <- err
 		}
 	}()
+	leaseLost := make(chan error, 1)
+	go maintainLease(ctx, db, logger, leaseLost)
 	logger.Info("call control started", "listen", cfg.ListenAddress)
 
+	var stopErr error
 	select {
 	case <-ctx.Done():
 	case err := <-errs:
 		if err != nil {
 			return err
 		}
+	case err := <-leaseLost:
+		// Another instance may already have released this one's agents;
+		// take no new calls, finish the current ones and restart.
+		logger.Error("lease lost, draining", "error", err)
+		stopErr = err
 	}
 
 	// Drain: refuse new calls, let calls in progress finish (rulebook 05).
@@ -180,6 +196,49 @@ func run(logger *slog.Logger) error {
 	if drainErr != nil {
 		return errors.New("drain timeout reached with calls still in progress")
 	}
+	if stopErr != nil {
+		return stopErr
+	}
+	deregisterCtx, cancelDeregister := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelDeregister()
+	if err := db.Deregister(deregisterCtx); err != nil {
+		logger.Error("lease not removed; it expires on its own", "error", err)
+	}
 	logger.Info("call control stopped cleanly")
 	return nil
+}
+
+// maintainLease renews this instance's lease and releases reservations of
+// instances whose leases have expired. A lease that cannot be renewed for
+// longer than it stays valid is reported as lost.
+func maintainLease(ctx context.Context, db *store.Store, logger *slog.Logger, lost chan<- error) {
+	interval := store.LeaseStaleAfter / 6
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	lastRenewed := time.Now()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+		tickCtx, cancel := context.WithTimeout(ctx, interval)
+		err := db.Heartbeat(tickCtx)
+		if err == nil {
+			lastRenewed = time.Now()
+		} else {
+			logger.Warn("lease renewal failed", "error", err)
+			if time.Since(lastRenewed) >= store.LeaseStaleAfter || errors.Is(err, store.ErrLeaseLost) {
+				cancel()
+				lost <- err
+				return
+			}
+		}
+		if released, err := db.ReleaseOrphans(tickCtx); err != nil {
+			logger.Warn("orphan release failed", "error", err)
+		} else if released > 0 {
+			logger.Warn("released agents held by a dead instance", "count", released)
+		}
+		cancel()
+	}
 }
