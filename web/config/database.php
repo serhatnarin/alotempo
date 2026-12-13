@@ -96,11 +96,29 @@ return [
             'database' => env('DB_DATABASE', 'alotempo'),
             'username' => env('DB_OWNER_USERNAME', 'alotempo_owner'),
             'password' => env('DB_OWNER_PASSWORD', ''),
+            'iam_auth' => (bool) env('DB_IAM_AUTH', false),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
+        ],
+
+        // RDS master user: used only by `db:bootstrap-roles` to create the
+        // owner and application roles; never by the running application.
+        'pgsql_admin' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'alotempo'),
+            'username' => env('DB_ADMIN_USERNAME', 'postgres'),
+            'password' => env('DB_ADMIN_PASSWORD', ''),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
         // Application role: NOBYPASSRLS and not the table owner, so forced
@@ -113,11 +131,15 @@ return [
             'database' => env('DB_DATABASE', 'alotempo'),
             'username' => env('DB_USERNAME', 'alotempo_app'),
             'password' => env('DB_PASSWORD', ''),
+            // Deployed environments sign in with short-lived IAM tokens
+            // instead of passwords (ADR-0036).
+            'iam_auth' => (bool) env('DB_IAM_AUTH', false),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'),
         ],
 
         'sqlsrv' => [

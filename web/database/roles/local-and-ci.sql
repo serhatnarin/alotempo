@@ -5,7 +5,7 @@
 --   alotempo_app:   what the application connects as; NOBYPASSRLS and owns
 --                   nothing, so forced row-level security binds every query.
 -- Usage: psql -v owner_password=... -v app_password=... -f local-and-ci.sql
-CREATE ROLE alotempo_owner LOGIN CREATEDB PASSWORD :'owner_password';
+CREATE ROLE alotempo_owner LOGIN PASSWORD :'owner_password';
 CREATE ROLE alotempo_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'app_password';
 CREATE DATABASE alotempo OWNER alotempo_owner;
 CREATE DATABASE alotempo_test OWNER alotempo_owner;

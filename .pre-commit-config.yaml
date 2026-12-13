@@ -60,7 +60,10 @@ repos:
     rev: 3.4.14
     hooks:
       - id: checkov
-        args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, dockerfile, --skip-download]
+        # Third-party dependency trees (installed, never committed) are not our
+        # configuration; their own CI files would otherwise be scanned.
+        args: [--quiet, --compact, --framework, terraform, cloudformation, github_actions, dockerfile, --skip-download,
+               --skip-path, web/vendor, --skip-path, web/node_modules, --skip-path, site/node_modules]
         stages: [pre-push]
 
   - repo: local

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Database\IamPostgresConnector;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +18,10 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class, fn ($app): TenantContext => new TenantContext(
             $app->make(DatabaseManager::class)->connection(),
         ));
+
+        // Every pgsql connection goes through the connector that can sign
+        // in with an IAM token (ADR-0036).
+        $this->app->bind('db.connector.pgsql', IamPostgresConnector::class);
     }
 
     public function boot(): void {}
