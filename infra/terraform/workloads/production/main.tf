@@ -9,4 +9,5 @@ module "workloads" {
 
   name              = "production"
   cloudflared_image = { tag = local.mirrors.cloudflared.tag, digest = local.mirrors.cloudflared.digest }
+  app_image_tag     = var.app_image_tag
 }

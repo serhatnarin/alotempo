@@ -9,3 +9,8 @@ variable "deploy_role_name" {
   type        = string
   default     = "alotempo-terraform-deploy"
 }
+
+variable "app_image_tag" {
+  description = "Web application image tag: the Git tree hash of web/ (set by CI, or by the release bundle for production)."
+  type        = string
+}

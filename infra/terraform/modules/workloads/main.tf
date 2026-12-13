@@ -19,6 +19,22 @@ data "aws_ssm_parameter" "platform" {
     "cloudflared/log-group-name",
     "cloudflared/tunnel-token-param",
     "cloudflared/image-repository",
+    "web/execution-role-arn",
+    "web/task-role-arn",
+    "web/log-group-name",
+    "web/app-key-param",
+    "web/app-url",
+    "web/image-repository",
+    "migrate/execution-role-arn",
+    "migrate/task-role-arn",
+    "migrate/log-group-name",
+    "database/host",
+    "database/port",
+    "database/master-secret-arn",
+    "database/security-group-id",
+    "service-connect/namespace-arn",
+    "mail/from-address",
+    "mail/configuration-set",
   ])
   name = "${local.platform}/${each.key}"
 }

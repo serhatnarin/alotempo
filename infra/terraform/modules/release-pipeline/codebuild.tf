@@ -30,6 +30,9 @@ locals {
   service_deployment_arns = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-deployment/alotempo-${var.name}/*"
   service_revision_arns   = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:service-revision/alotempo-${var.name}/*"
   workload_role_arns      = "arn:${local.partition}:iam::${local.account_id}:role/alotempo/alotempo-${var.name}-*"
+  app_repository_arn      = "arn:${local.partition}:ecr:${local.region}:${local.account_id}:repository/alotempo/app"
+  migrate_task_def_arns   = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:task-definition/alotempo-${var.name}-migrate:*"
+  task_arns               = "arn:${local.partition}:ecs:${local.region}:${local.account_id}:task/alotempo-${var.name}/*"
 }
 
 # What both builds need: the runner image, the bundle and artefacts, the
@@ -74,7 +77,7 @@ data "aws_iam_policy_document" "build_common" {
   statement {
     sid       = "DecryptPlatformParametersThroughSsm"
     actions   = ["kms:Decrypt"]
-    resources = [var.platform_parameters_kms_key_arn]
+    resources = var.platform_parameters_kms_key_arns
     condition {
       test     = "StringEquals"
       variable = "kms:ViaService"
@@ -118,6 +121,13 @@ data "aws_iam_policy_document" "build_common" {
       "logs:DescribeLogGroups",
     ]
     resources = ["*"]
+  }
+
+  # The workloads stack resolves the web image tag to its digest.
+  statement {
+    sid       = "ReadTheAppImage"
+    actions   = ["ecr:DescribeImages"]
+    resources = [local.app_repository_arn]
   }
 }
 
@@ -236,6 +246,41 @@ data "aws_iam_policy_document" "apply_changes" {
       test     = "StringEquals"
       variable = "aws:ResourceTag/project"
       values   = ["alotempo"]
+    }
+  }
+
+  # Each release runs the one-off migration task before the web service rolls
+  # (ADR-0036) and waits for it to finish.
+  statement {
+    sid       = "RunTheMigrationTask"
+    actions   = ["ecs:RunTask"]
+    resources = [local.migrate_task_def_arns]
+    condition {
+      test     = "ArnEquals"
+      variable = "ecs:cluster"
+      values   = [local.cluster_arn]
+    }
+  }
+
+  statement {
+    sid       = "TagMigrationTasksAtLaunch"
+    actions   = ["ecs:TagResource"]
+    resources = [local.task_arns]
+    condition {
+      test     = "StringEquals"
+      variable = "ecs:CreateAction"
+      values   = ["RunTask"]
+    }
+  }
+
+  statement {
+    sid       = "WatchMigrationTasks"
+    actions   = ["ecs:DescribeTasks"]
+    resources = [local.task_arns]
+    condition {
+      test     = "ArnEquals"
+      variable = "ecs:cluster"
+      values   = [local.cluster_arn]
     }
   }
 

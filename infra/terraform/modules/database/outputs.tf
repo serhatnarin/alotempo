@@ -22,3 +22,8 @@ output "security_group_id" {
   description = "Database security group ID."
   value       = aws_security_group.db.id
 }
+
+output "resource_id" {
+  description = "DbiResourceId, used in rds-db:connect ARNs for IAM database authentication."
+  value       = aws_db_instance.this.resource_id
+}

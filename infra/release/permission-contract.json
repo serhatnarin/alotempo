@@ -5,25 +5,580 @@
     "apply": "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-release-apply"
   },
   "calls": [
-    {"roles": ["plan", "apply"], "why": "state and lock file", "actions": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], "resources": ["arn:aws:s3:::alotempo-${env}-release-${account}-${region}/state/workloads/terraform.tfstate.tflock"]},
-    {"roles": ["plan", "apply"], "why": "state", "actions": ["s3:GetObject", "s3:PutObject"], "resources": ["arn:aws:s3:::alotempo-${env}-release-${account}-${region}/state/workloads/terraform.tfstate"]},
-    {"roles": ["plan", "apply"], "why": "state bucket", "actions": ["s3:ListBucket"], "resources": ["arn:aws:s3:::alotempo-${env}-release-${account}-${region}"]},
-    {"roles": ["plan", "apply"], "why": "platform facts", "actions": ["ssm:GetParameter"], "resources": ["arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/cluster-name"]},
-    {"roles": ["plan", "apply"], "why": "build logs", "actions": ["logs:CreateLogStream", "logs:PutLogEvents"], "resources": ["arn:aws:logs:${region}:${account}:log-group:/alotempo/${env}/release/${role}:log-stream:example"]},
-    {"roles": ["plan", "apply"], "why": "refresh", "actions": ["ecs:DescribeServices", "ecs:ListTagsForResource", "ecs:ListServiceDeployments"], "resources": ["arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared"], "context": {"ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"}},
-    {"roles": ["plan", "apply"], "why": "refresh", "actions": ["ecs:ListTagsForResource"], "resources": ["arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"]},
-    {"roles": ["plan", "apply"], "why": "refresh", "actions": ["ecs:DescribeTaskDefinition", "ec2:DescribeSecurityGroups", "ec2:DescribeSecurityGroupRules", "ec2:DescribeNetworkInterfaces"], "resources": ["*"]},
-    {"roles": ["apply"], "why": "steady-state wait", "actions": ["ecs:DescribeServiceDeployments", "ecs:StopServiceDeployment"], "resources": ["arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared", "arn:aws:ecs:${region}:${account}:service-deployment/alotempo-${env}/cloudflared/example"], "context": {"ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"}},
-    {"roles": ["apply"], "why": "steady-state wait", "actions": ["ecs:DescribeServiceRevisions"], "resources": ["arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared", "arn:aws:ecs:${region}:${account}:service-revision/alotempo-${env}/cloudflared/example"], "context": {"ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"}},
-    {"roles": ["apply"], "why": "services", "actions": ["ecs:CreateService", "ecs:UpdateService", "ecs:DeleteService"], "resources": ["arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared"], "context": {"ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}", "aws:RequestTag/project": "alotempo"}},
-    {"roles": ["apply"], "why": "service tags", "actions": ["ecs:TagResource", "ecs:UntagResource"], "resources": ["arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared", "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"], "context": {"ecs:CreateAction": "CreateService", "aws:RequestTag/project": "alotempo"}},
-    {"roles": ["apply"], "why": "task definitions", "actions": ["ecs:RegisterTaskDefinition"], "resources": ["arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"], "context": {"aws:RequestTag/project": "alotempo"}},
-    {"roles": ["apply"], "why": "task definitions", "actions": ["ecs:DeregisterTaskDefinition"], "resources": ["*"]},
-    {"roles": ["apply"], "why": "task roles", "actions": ["iam:PassRole"], "resources": ["arn:aws:iam::${account}:role/alotempo/alotempo-${env}-cloudflared-execution"], "context": {"iam:PassedToService": "ecs-tasks.amazonaws.com"}},
-    {"roles": ["apply"], "why": "security groups", "actions": ["ec2:CreateSecurityGroup"], "resources": ["arn:aws:ec2:${region}:${account}:vpc/vpc-example"]},
-    {"roles": ["apply"], "why": "security groups", "actions": ["ec2:CreateSecurityGroup", "ec2:CreateTags"], "resources": ["arn:aws:ec2:${region}:${account}:security-group/sg-example"], "context": {"aws:RequestTag/project": "alotempo", "ec2:CreateAction": "CreateSecurityGroup"}},
-    {"roles": ["apply"], "why": "security groups", "actions": ["ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupEgress", "ec2:AuthorizeSecurityGroupIngress", "ec2:RevokeSecurityGroupIngress", "ec2:ModifySecurityGroupRules", "ec2:DeleteSecurityGroup", "ec2:CreateTags", "ec2:DeleteTags"], "resources": ["arn:aws:ec2:${region}:${account}:security-group/sg-example"], "context": {"aws:ResourceTag/project": "alotempo"}},
-    {"roles": ["apply"], "why": "new security group rules", "actions": ["ec2:AuthorizeSecurityGroupEgress", "ec2:AuthorizeSecurityGroupIngress", "ec2:CreateTags"], "resources": ["arn:aws:ec2:${region}:${account}:security-group-rule/sgr-example"], "context": {"aws:RequestTag/project": "alotempo"}},
-    {"roles": ["apply"], "why": "existing security group rules", "actions": ["ec2:ModifySecurityGroupRules", "ec2:CreateTags", "ec2:DeleteTags"], "resources": ["arn:aws:ec2:${region}:${account}:security-group-rule/sgr-example"], "context": {"aws:ResourceTag/project": "alotempo"}}
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "state and lock file",
+      "actions": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "resources": [
+        "arn:aws:s3:::alotempo-${env}-release-${account}-${region}/state/workloads/terraform.tfstate.tflock"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "state",
+      "actions": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "resources": [
+        "arn:aws:s3:::alotempo-${env}-release-${account}-${region}/state/workloads/terraform.tfstate"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "state bucket",
+      "actions": [
+        "s3:ListBucket"
+      ],
+      "resources": [
+        "arn:aws:s3:::alotempo-${env}-release-${account}-${region}"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "platform facts",
+      "actions": [
+        "ssm:GetParameter"
+      ],
+      "resources": [
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/cluster-name"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "build logs",
+      "actions": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "resources": [
+        "arn:aws:logs:${region}:${account}:log-group:/alotempo/${env}/release/${role}:log-stream:example"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh",
+      "actions": [
+        "ecs:DescribeServices",
+        "ecs:ListTagsForResource",
+        "ecs:ListServiceDeployments"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh",
+      "actions": [
+        "ecs:ListTagsForResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh",
+      "actions": [
+        "ecs:DescribeTaskDefinition",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeNetworkInterfaces"
+      ],
+      "resources": [
+        "*"
+      ]
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "steady-state wait",
+      "actions": [
+        "ecs:DescribeServiceDeployments",
+        "ecs:StopServiceDeployment"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared",
+        "arn:aws:ecs:${region}:${account}:service-deployment/alotempo-${env}/cloudflared/example"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "steady-state wait",
+      "actions": [
+        "ecs:DescribeServiceRevisions"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared",
+        "arn:aws:ecs:${region}:${account}:service-revision/alotempo-${env}/cloudflared/example"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "services",
+      "actions": [
+        "ecs:CreateService",
+        "ecs:UpdateService",
+        "ecs:DeleteService"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}",
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "service tags",
+      "actions": [
+        "ecs:TagResource",
+        "ecs:UntagResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/cloudflared",
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"
+      ],
+      "context": {
+        "ecs:CreateAction": "CreateService",
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "task definitions",
+      "actions": [
+        "ecs:RegisterTaskDefinition"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-cloudflared:1"
+      ],
+      "context": {
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "task definitions",
+      "actions": [
+        "ecs:DeregisterTaskDefinition"
+      ],
+      "resources": [
+        "*"
+      ]
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "task roles",
+      "actions": [
+        "iam:PassRole"
+      ],
+      "resources": [
+        "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-cloudflared-execution"
+      ],
+      "context": {
+        "iam:PassedToService": "ecs-tasks.amazonaws.com"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "security groups",
+      "actions": [
+        "ec2:CreateSecurityGroup"
+      ],
+      "resources": [
+        "arn:aws:ec2:${region}:${account}:vpc/vpc-example"
+      ]
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "security groups",
+      "actions": [
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateTags"
+      ],
+      "resources": [
+        "arn:aws:ec2:${region}:${account}:security-group/sg-example"
+      ],
+      "context": {
+        "aws:RequestTag/project": "alotempo",
+        "ec2:CreateAction": "CreateSecurityGroup"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "security groups",
+      "actions": [
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:ModifySecurityGroupRules",
+        "ec2:DeleteSecurityGroup",
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+      ],
+      "resources": [
+        "arn:aws:ec2:${region}:${account}:security-group/sg-example"
+      ],
+      "context": {
+        "aws:ResourceTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "new security group rules",
+      "actions": [
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateTags"
+      ],
+      "resources": [
+        "arn:aws:ec2:${region}:${account}:security-group-rule/sgr-example"
+      ],
+      "context": {
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "existing security group rules",
+      "actions": [
+        "ec2:ModifySecurityGroupRules",
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+      ],
+      "resources": [
+        "arn:aws:ec2:${region}:${account}:security-group-rule/sgr-example"
+      ],
+      "context": {
+        "aws:ResourceTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh (web)",
+      "actions": [
+        "ecs:DescribeServices",
+        "ecs:ListTagsForResource",
+        "ecs:ListServiceDeployments"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh (web)",
+      "actions": [
+        "ecs:ListTagsForResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-web:1"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "refresh (migrate)",
+      "actions": [
+        "ecs:ListTagsForResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-migrate:1"
+      ]
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "steady-state wait (web)",
+      "actions": [
+        "ecs:DescribeServiceDeployments",
+        "ecs:StopServiceDeployment"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web",
+        "arn:aws:ecs:${region}:${account}:service-deployment/alotempo-${env}/web/example"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "steady-state wait (web)",
+      "actions": [
+        "ecs:DescribeServiceRevisions"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web",
+        "arn:aws:ecs:${region}:${account}:service-revision/alotempo-${env}/web/example"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "services (web)",
+      "actions": [
+        "ecs:CreateService",
+        "ecs:UpdateService",
+        "ecs:DeleteService"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}",
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "service tags (web)",
+      "actions": [
+        "ecs:TagResource",
+        "ecs:UntagResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web",
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-web:1"
+      ],
+      "context": {
+        "ecs:CreateAction": "CreateService",
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "service tags (migrate)",
+      "actions": [
+        "ecs:TagResource",
+        "ecs:UntagResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:service/alotempo-${env}/web",
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-migrate:1"
+      ],
+      "context": {
+        "ecs:CreateAction": "CreateService",
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "task definitions (web)",
+      "actions": [
+        "ecs:RegisterTaskDefinition"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-web:1"
+      ],
+      "context": {
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "task definitions (migrate)",
+      "actions": [
+        "ecs:RegisterTaskDefinition"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-migrate:1"
+      ],
+      "context": {
+        "aws:RequestTag/project": "alotempo"
+      }
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "web platform facts",
+      "actions": [
+        "ssm:GetParameter"
+      ],
+      "resources": [
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/web/app-url"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "mail platform facts",
+      "actions": [
+        "ssm:GetParameter"
+      ],
+      "resources": [
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/mail/from-address"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
+      "why": "web image digest",
+      "actions": [
+        "ecr:DescribeImages"
+      ],
+      "resources": [
+        "arn:aws:ecr:${region}:${account}:repository/alotempo/app"
+      ]
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "web and migration task roles",
+      "actions": [
+        "iam:PassRole"
+      ],
+      "resources": [
+        "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-web-execution",
+        "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-web-task",
+        "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-migrate-execution",
+        "arn:aws:iam::${account}:role/alotempo/alotempo-${env}-migrate-task"
+      ],
+      "context": {
+        "iam:PassedToService": "ecs-tasks.amazonaws.com"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "migration run",
+      "actions": [
+        "ecs:RunTask"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task-definition/alotempo-${env}-migrate:1"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "migration task tags",
+      "actions": [
+        "ecs:TagResource"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task/alotempo-${env}/example"
+      ],
+      "context": {
+        "ecs:CreateAction": "RunTask"
+      }
+    },
+    {
+      "roles": [
+        "apply"
+      ],
+      "why": "migration wait",
+      "actions": [
+        "ecs:DescribeTasks"
+      ],
+      "resources": [
+        "arn:aws:ecs:${region}:${account}:task/alotempo-${env}/example"
+      ],
+      "context": {
+        "ecs:cluster": "arn:aws:ecs:${region}:${account}:cluster/alotempo-${env}"
+      }
+    }
   ]
 }

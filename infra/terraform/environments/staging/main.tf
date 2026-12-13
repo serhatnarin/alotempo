@@ -34,3 +34,12 @@ module "email" {
   domain             = "notify.staging.alotempo.com"
   cloudflare_zone_id = var.cloudflare_zone_id
 }
+
+module "web" {
+  source = "../../modules/web-platform"
+
+  name     = "staging"
+  app_url  = "https://staging.alotempo.com"
+  database = module.environment.database
+  email    = module.email
+}

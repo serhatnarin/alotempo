@@ -19,6 +19,9 @@ output "database" {
     endpoint          = module.database.endpoint
     port              = module.database.port
     master_secret_arn = module.database.master_user_secret_arn
+    resource_id       = module.database.resource_id
+    security_group_id = module.database.security_group_id
+    kms_key_arn       = module.database.kms_key_arn
   }
 }
 

@@ -27,22 +27,31 @@ module "edge" {
   cluster_name          = module.environment.ecs_cluster_name
 }
 
-# Production release pipeline (ADR-0023, ADR-0030): the only path by which
-# customer-facing workloads change in production.
-module "release_pipeline" {
-  source = "../../modules/release-pipeline"
-
-  name                            = "production"
-  runner_image                    = var.release_runner_image
-  notification_emails             = var.release_notification_emails
-  ci_role_arn                     = "arn:aws:iam::${local.account_id}:role/${var.deploy_role_name}"
-  platform_parameters_kms_key_arn = module.edge.kms_key_arn
-}
-
 module "email" {
   source = "../../modules/email"
 
   name               = "production"
   domain             = "notify.alotempo.com"
   cloudflare_zone_id = var.cloudflare_zone_id
+}
+
+module "web" {
+  source = "../../modules/web-platform"
+
+  name     = "production"
+  app_url  = "https://app.alotempo.com"
+  database = module.environment.database
+  email    = module.email
+}
+
+# Production release pipeline (ADR-0023, ADR-0030): the only path by which
+# customer-facing workloads change in production.
+module "release_pipeline" {
+  source = "../../modules/release-pipeline"
+
+  name                             = "production"
+  runner_image                     = var.release_runner_image
+  notification_emails              = var.release_notification_emails
+  ci_role_arn                      = "arn:aws:iam::${local.account_id}:role/${var.deploy_role_name}"
+  platform_parameters_kms_key_arns = [module.edge.kms_key_arn, module.web.kms_key_arn]
 }

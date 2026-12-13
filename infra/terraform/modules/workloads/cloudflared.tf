@@ -101,4 +101,11 @@ resource "aws_ecs_service" "cloudflared" {
     security_groups  = [aws_security_group.cloudflared.id]
     assign_public_ip = false
   }
+
+  # Client of the environment's Service Connect namespace, so the tunnel's
+  # origin http://web:8080 resolves to healthy web tasks (ADR-0036).
+  service_connect_configuration {
+    enabled   = true
+    namespace = local.p["service-connect/namespace-arn"]
+  }
 }

@@ -594,7 +594,7 @@ jobs:
 
   images:
     name: Build and mirror container images (staging registry)
-    needs: [terraform-staging, terraform-production]  # repositories exist in both before replication
+    needs: [web, terraform-staging, terraform-production]  # app tested; repositories exist in both before replication
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -640,6 +640,21 @@ jobs:
           fi
           digest="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
           echo "release-runner: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Application image (tagged by the web/ tree, rebuilt only when it changes)
+        run: |
+          set -euo pipefail
+          # Tagged by the Git tree hash of web/: the same source always maps to
+          # the same tag, and the staging and production stacks pin that tag.
+          tag="$(git rev-parse HEAD:web)"
+          repo="alotempo/app"
+          if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" > /dev/null 2>&1; then
+            echo "app:${tag} already published."
+          else
+            docker buildx build --platform linux/amd64 --target runtime --sbom=true --provenance=mode=max \
+              --tag "${REGISTRY}/${repo}:${tag}" --push web
+          fi
+          digest="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
+          echo "app: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
       - name: Mirror upstream images by digest
         run: |
           set -euo pipefail
@@ -683,6 +698,8 @@ jobs:
           role-session-name: gha-${{ github.run_id }}
           aws-region: eu-central-1
       - run: terraform init -lockfile=readonly
+      - name: Pin the application image built by this commit
+        run: echo "TF_VAR_app_image_tag=$(git rev-parse HEAD:web)" >> "$GITHUB_ENV"
       - name: Plan
         run: terraform plan -lock-timeout=5m -out=workloads-staging.tfplan
       - name: Plan summary
@@ -721,7 +738,8 @@ jobs:
 
           # What production workloads are built from. Anything else in the
           # bundle (other stacks) cannot change them, so it does not start a release.
-          content_hash="$(git ls-files -s infra/terraform/workloads infra/terraform/modules/workloads images/mirrors.json | sha256sum | cut -d' ' -f1)"
+          app_image_tag="$(git rev-parse HEAD:web)"
+          content_hash="$( { git ls-files -s infra/terraform/workloads infra/terraform/modules/workloads images/mirrors.json; echo "app ${app_image_tag}"; } | sha256sum | cut -d' ' -f1)"
 
           creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
             --role-session-name "gha-release-${GITHUB_RUN_ID}" --query Credentials --output json)"
@@ -758,6 +776,12 @@ jobs:
 
           bundle="$(mktemp -d)/release.zip"
           git archive --format=zip --output="$bundle" HEAD infra/terraform images/mirrors.json
+          # The application image this commit built (replicated from staging);
+          # Terraform loads *.auto.tfvars.json from the stack directory.
+          stage="$(mktemp -d)"
+          mkdir -p "${stage}/infra/terraform/workloads/production"
+          jq -n --arg tag "$app_image_tag" '{app_image_tag: $tag}' > "${stage}/infra/terraform/workloads/production/app-image.auto.tfvars.json"
+          (cd "$stage" && zip -q "$bundle" infra/terraform/workloads/production/app-image.auto.tfvars.json)
           aws s3api put-object --bucket "$bucket" --key "$key" --body "$bundle" \
             --metadata "content-hash=${content_hash},commit=${GITHUB_SHA}" > /dev/null
           {

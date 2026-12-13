@@ -1,0 +1,31 @@
+# Platform facts read by the workloads stack (ADR-0030), which never reads
+# another stack's state.
+locals {
+  platform_parameters = {
+    "web/execution-role-arn"        = aws_iam_role.web_execution.arn
+    "web/task-role-arn"             = aws_iam_role.web_task.arn
+    "web/log-group-name"            = aws_cloudwatch_log_group.web.name
+    "web/app-key-param"             = aws_ssm_parameter.app_key.arn
+    "web/app-url"                   = var.app_url
+    "web/image-repository"          = "${local.account}.dkr.ecr.${local.region}.amazonaws.com/alotempo/app"
+    "migrate/execution-role-arn"    = aws_iam_role.migrate_execution.arn
+    "migrate/task-role-arn"         = aws_iam_role.migrate_task.arn
+    "migrate/log-group-name"        = aws_cloudwatch_log_group.migrate.name
+    "database/host"                 = var.database.endpoint
+    "database/port"                 = tostring(var.database.port)
+    "database/master-secret-arn"    = var.database.master_secret_arn
+    "database/security-group-id"    = var.database.security_group_id
+    "service-connect/namespace-arn" = aws_service_discovery_http_namespace.this.arn
+    "mail/from-address"             = var.email.from_address
+    "mail/configuration-set"        = var.email.configuration_set_name
+  }
+}
+
+resource "aws_ssm_parameter" "platform" {
+  for_each    = local.platform_parameters
+  name        = "/alotempo/${var.name}/platform/${each.key}"
+  description = "Platform fact for the alotempo workloads stack (ADR-0030, ADR-0036)."
+  type        = "SecureString"
+  key_id      = aws_kms_key.web.arn
+  value       = each.value
+}
