@@ -77,7 +77,11 @@ sed -u -E \
 	-e 's/(^|[^0-9A-Za-z.:-])\+?[0-9]{7,15}([^0-9A-Za-z.-]|$)/\1[number]\2/g' \
 	< "$run/console" &
 
-exec /opt/freeswitch/bin/freeswitch -nonat -c \
+# mod_console writes with stdio and never flushes; on a FIFO stdout is
+# fully buffered, so log lines would sit in a 4 KiB buffer (and be lost
+# on a crash). Line-buffer stdout and stderr; stdbuf execs, so FreeSWITCH
+# keeps PID 1.
+exec stdbuf -oL -eL /opt/freeswitch/bin/freeswitch -nonat -c \
 	-conf /etc/freeswitch -log "$run/log" -db "$run/db" -run "$run" -temp "$run/tmp" \
 	-storage "$run/storage" -cache "$run/cache" -certs "$run/certs" \
 	-recordings /var/lib/freeswitch/recordings \
