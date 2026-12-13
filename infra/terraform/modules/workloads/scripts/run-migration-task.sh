@@ -29,9 +29,16 @@ for _ in 1 2 3; do
   if aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task_arn"; then break; fi
 done
 
+# Report the task's stop code and every container's own reason: a container
+# that never started (image, secret or volume errors) has no exit code, and
+# only its reason says why.
 result="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
-  --query 'tasks[0].{status:lastStatus,reason:stoppedReason,exit:containers[0].exitCode}' --output json)"
+  --query 'tasks[0].{status:lastStatus,stopCode:stopCode,reason:stoppedReason,containers:containers[].{name:name,exit:exitCode,reason:reason}}' \
+  --output json)"
 echo "Migration task result: ${result}"
 
 [ "$(jq -r .status <<<"$result")" = "STOPPED" ] || { echo "Migration task did not stop in time." >&2; exit 1; }
-[ "$(jq -r .exit <<<"$result")" = "0" ] || { echo "Migration task failed; see its log group." >&2; exit 1; }
+[ "$(jq -r '.containers[] | select(.name == "migrate") | .exit' <<<"$result")" = "0" ] || {
+  echo "Migration task failed; see the container reason above and its log group." >&2
+  exit 1
+}
