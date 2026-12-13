@@ -4,4 +4,5 @@ group_members = {
   alotempo-operators            = ["b3e408a2-4051-7059-3ae1-24edf54fe83c"]
   alotempo-read-only            = ["b3e408a2-4051-7059-3ae1-24edf54fe83c"]
   alotempo-production-approvers = ["b3e408a2-4051-7059-3ae1-24edf54fe83c"]
+  alotempo-platform-staff       = ["b3e408a2-4051-7059-3ae1-24edf54fe83c"]
 }

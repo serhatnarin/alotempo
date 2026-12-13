@@ -23,7 +23,7 @@ Done by the owner (or an operator) in the security account, which is the delegat
 7. **Submit**, then **Actions** > **Edit attribute mappings**:
    - `Subject` → `${user:subject}`, format **persistent** (the opaque Identity Center user ID; never e-mail).
    - Add `name` → `${user:name}`, format **unspecified** (display name shown in the console; optional).
-8. **Assigned users and groups** > assign the group `alotempo-platform-staff` (create it in the Identity Center Terraform stack first; never assign individuals by hand).
+8. **Assigned users and groups** > assign the group `alotempo-platform-staff` (managed in `infra/terraform/identity-center`; never assign individuals by hand).
 
 ## 2. Give the values to the environment
 

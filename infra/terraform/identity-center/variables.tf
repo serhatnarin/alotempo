@@ -31,6 +31,9 @@ variable "groups" {
     alotempo-production-approvers = {
       description = "Approve production rollouts (ADR-0023)."
     }
+    alotempo-platform-staff = {
+      description = "Sign in to the alotempo platform console (ADR-0048); also needs an entry on the console allow-list."
+    }
   }
 }
 
