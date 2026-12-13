@@ -38,6 +38,14 @@ data "aws_iam_policy_document" "connector_execution" {
     resources = ["arn:${data.aws_partition.current.partition}:ecr:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:repository/alotempo/cloudflared"]
   }
 
+  # GuardDuty Runtime Monitoring (ADR-0026) adds its agent to every task;
+  # without this pull the agent never starts and the task runs unwatched.
+  statement {
+    sid       = "PullTheGuardDutyAgent"
+    actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
+    resources = ["arn:${data.aws_partition.current.partition}:ecr:${data.aws_region.current.region}:${var.guardduty_agent_registries[data.aws_region.current.region]}:repository/aws-guardduty-agent-fargate"]
+  }
+
   statement {
     sid       = "RegistrySignIn"
     actions   = ["ecr:GetAuthorizationToken"]

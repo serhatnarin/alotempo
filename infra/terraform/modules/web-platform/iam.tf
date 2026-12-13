@@ -104,6 +104,13 @@ data "aws_iam_policy_document" "web_execution_base" {
     actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
     resources = [local.app_image_arn]
   }
+  # GuardDuty Runtime Monitoring (ADR-0026) adds its agent to every task;
+  # without this pull the agent never starts and the task runs unwatched.
+  statement {
+    sid       = "PullTheGuardDutyAgent"
+    actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
+    resources = [local.guardduty_agent_arn]
+  }
   statement {
     sid       = "RegistrySignIn"
     actions   = ["ecr:GetAuthorizationToken"]

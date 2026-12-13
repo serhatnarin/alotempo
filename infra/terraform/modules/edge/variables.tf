@@ -44,3 +44,17 @@ variable "log_retention_days" {
   type        = number
   default     = 365
 }
+
+variable "guardduty_agent_registries" {
+  description = "AWS-owned ECR registry account per region that hosts the GuardDuty Runtime Monitoring agent for Fargate (https://docs.aws.amazon.com/guardduty/latest/ug/ecs-runtime-agent-ecr-image-uri.html). ECS adds the agent as a sidecar to every task and pulls it with the task's execution role."
+  type        = map(string)
+  default = {
+    eu-central-1 = "323658145986"
+    eu-west-1    = "694911143906"
+  }
+
+  validation {
+    condition     = alltrue([for id in values(var.guardduty_agent_registries) : can(regex("^[0-9]{12}$", id))])
+    error_message = "Each registry is a 12-digit AWS account ID."
+  }
+}

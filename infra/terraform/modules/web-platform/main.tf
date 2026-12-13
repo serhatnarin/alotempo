@@ -23,6 +23,8 @@ locals {
   migrate_logs  = "/alotempo/${var.name}/migrate"
   db_user_arn   = "arn:${local.partition}:rds-db:${local.region}:${local.account}:dbuser:${var.database.resource_id}"
   app_image_arn = "arn:${local.partition}:ecr:${local.region}:${local.account}:repository/alotempo/app"
+  # Fails the plan in a region whose GuardDuty agent registry is not listed.
+  guardduty_agent_arn = "arn:${local.partition}:ecr:${local.region}:${var.guardduty_agent_registries[local.region]}:repository/aws-guardduty-agent-fargate"
 }
 
 # --- Encryption key for logs, the application key and platform facts --------
