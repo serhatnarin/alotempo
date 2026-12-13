@@ -41,8 +41,13 @@ final readonly class AuditLog
     ): AuditEvent {
         $tenants = $this->container->make(TenantContext::class);
         $request = $this->container->make(Request::class);
-        $user = $this->container->make(AuthFactory::class)->guard()->user();
-        $actorId ??= $user?->getAuthIdentifier() !== null ? (string) $user->getAuthIdentifier() : null;
+        // Only a tenant user signed in on the tenant guard is derived as the
+        // actor; system events carry no actor, and platform staff are always
+        // named explicitly by the caller (App\Platform\PlatformAudit).
+        if ($actorType === null && $actorId === null) {
+            $user = $this->container->make(AuthFactory::class)->guard('web')->user();
+            $actorId = $user?->getAuthIdentifier() !== null ? (string) $user->getAuthIdentifier() : null;
+        }
         $actorType ??= $actorId !== null ? ActorType::User : ActorType::System;
         $requestId = Context::get('request_id');
         $userAgent = $request->userAgent();

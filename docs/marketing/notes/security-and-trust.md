@@ -69,3 +69,10 @@ TR: Çağrı notları veritabanına ulaşmadan önce şifrelenir
 - Why it matters: what agents write after a call often holds personal details; notes are encrypted by the application, never written to logs or audit trails, readable only by the agent who wrote them, supervisors and quality reviewers, and deleted together with the call record.
 - Evidence: ADR-0044, web/tests/Feature/Telephony/CallNotesTest.php
 - Since: 2026-12-13
+
+### You see every action our staff take on your account
+TR: Ekibimizin hesabınızda yaptığı her işlemi siz de görürsünüz
+- Status: built, not yet deployed
+- Why it matters: our own administration console has no passwords: staff sign in only through single sign-on with mandatory MFA, from an allow-list, with short sessions. The console shows directory facts only (name, address, status), never your users, calls or settings. Every action it takes on your call centre, such as creating it or inviting its first owner, is written to your own tamper-evident audit log as well as ours, so platform access is never invisible to you.
+- Evidence: ADR-0048, web/tests/Feature/Platform/ConsoleTest.php
+- Since: 2026-12-13

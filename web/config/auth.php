@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\PlatformStaff;
 use App\Models\User;
 
 return [
@@ -44,6 +45,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Platform console staff (ADR-0048), only on the console host.
+        'staff' => [
+            'driver' => 'session',
+            'provider' => 'platform_staff',
+        ],
     ],
 
     /*
@@ -67,6 +74,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'platform_staff' => [
+            'driver' => 'eloquent',
+            'model' => PlatformStaff::class,
         ],
 
         // 'users' => [

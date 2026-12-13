@@ -9,6 +9,7 @@ edit or reuse a request that ran: add a new one. Never put personal data
 ```json
 {"command": "tenant:provision", "arguments": {"slug": "acme", "name": "Acme Contact Centre", "host": "acme.staging.alotempo.com", "locale": "en"}}
 {"command": "audit:verify", "arguments": {"tenant": "0194a3b2-7c1d-7e00-8000-000000000001"}}
+{"command": "platform:staff", "arguments": {"action": "allow", "user": "<IAM Identity Center user id>"}}
 ```
 
 Allowed commands and argument rules: `infra/ops/request-to-command.py`.

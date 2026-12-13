@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Authorization\Permission;
+use App\Models\PlatformStaff;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -41,6 +42,8 @@ final class HandleInertiaRequests extends Middleware
                     'permissions' => array_map(fn (Permission $p): string => $p->value, $user->permissions()),
                 ] : null,
             ],
+            // Platform console staff (ADR-0048); never set on a tenant host.
+            'staff' => $user instanceof PlatformStaff ? ['name' => $user->display_name] : null,
             'status' => fn (): mixed => $request->session()->get('status'),
         ];
     }

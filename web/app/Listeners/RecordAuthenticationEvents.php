@@ -50,16 +50,25 @@ final readonly class RecordAuthenticationEvents
 
     public function login(Login $event): void
     {
+        if (! $this->isTenantGuard($event->guard)) {
+            return;
+        }
         $this->forUser('auth.sign_in.succeeded', $event->user, ['remember' => $event->remember]);
     }
 
     public function logout(Logout $event): void
     {
+        if (! $this->isTenantGuard($event->guard)) {
+            return;
+        }
         $this->forUser('auth.sign_out', $event->user);
     }
 
     public function failed(Failed $event): void
     {
+        if (! $this->isTenantGuard($event->guard)) {
+            return;
+        }
         // An unknown address leaves no identifier: the log must not collect
         // whatever someone typed into the form.
         $this->forUser('auth.sign_in.failed', $event->user, actorIsUser: false);
@@ -108,6 +117,15 @@ final readonly class RecordAuthenticationEvents
     public function recoveryCodeUsed(RecoveryCodeReplaced $event): void
     {
         $this->forUser('auth.recovery_code.used', $event->user);
+    }
+
+    /**
+     * Platform staff sign in on their own guard and are audited in the
+     * platform log (ADR-0048); only tenant users belong in a tenant's log.
+     */
+    private function isTenantGuard(string $guard): bool
+    {
+        return $guard === 'web';
     }
 
     /**

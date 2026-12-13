@@ -40,7 +40,17 @@ def audit_verify(args: dict) -> list[str]:
     return ["audit:verify", args["tenant"]]
 
 
-COMMANDS = {"tenant:provision": tenant_provision, "audit:verify": audit_verify}
+IDENTITY_CENTER_USER = re.compile(r"[0-9a-f-]{10,64}")
+
+
+def platform_staff(args: dict) -> list[str]:
+    expect(args, {"action", "user"})
+    check(args["action"] in ("allow", "disable"), "action: allow or disable")
+    check(IDENTITY_CENTER_USER.fullmatch(args["user"]), "user: an IAM Identity Center user id (opaque, never an e-mail)")
+    return ["platform:staff", args["action"], args["user"]]
+
+
+COMMANDS = {"tenant:provision": tenant_provision, "audit:verify": audit_verify, "platform:staff": platform_staff}
 
 
 class Invalid(Exception):

@@ -15,6 +15,7 @@ export interface SharedProps {
     translations: Record<string, string>;
     tenant: { name: string } | null;
     auth: { user: AuthUser | null };
+    staff: { name: string | null } | null;
     status: string | null;
     errors: Record<string, string>;
 }
