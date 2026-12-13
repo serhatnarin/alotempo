@@ -14,6 +14,8 @@ locals {
     "database/host"                 = var.database.endpoint
     "database/port"                 = tostring(var.database.port)
     "database/master-secret-arn"    = var.database.master_secret_arn
+    "database/master-username"      = var.database.master_username
+    "database/admin-sign-in"        = var.database_admin_sign_in
     "database/security-group-id"    = var.database.security_group_id
     "service-connect/namespace-arn" = aws_service_discovery_http_namespace.this.arn
     "mail/from-address"             = var.email.from_address

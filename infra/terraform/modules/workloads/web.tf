@@ -85,9 +85,12 @@ resource "aws_ecs_task_definition" "migrate" {
     command = ["sh", "-c", "php artisan db:bootstrap-roles --no-interaction && php artisan migrate --force --database=pgsql_owner --no-interaction"]
     environment = concat(local.common_environment, [
       { name = "DB_OWNER_USERNAME", value = "alotempo_owner" },
+      { name = "DB_ADMIN_USERNAME", value = local.p["database/master-username"] },
+      # ADR-0049: token sign-in once the master is a member of rds_iam.
+      { name = "DB_ADMIN_IAM_AUTH", value = local.p["database/admin-sign-in"] == "iam" ? "1" : "0" },
     ])
-    secrets = concat(local.common_container.secrets, [
-      { name = "DB_ADMIN_USERNAME", valueFrom = "${local.p["database/master-secret-arn"]}:username::" },
+    # The master password reaches the task only for a new database's first release.
+    secrets = concat(local.common_container.secrets, local.p["database/admin-sign-in"] == "iam" ? [] : [
       { name = "DB_ADMIN_PASSWORD", valueFrom = "${local.p["database/master-secret-arn"]}:password::" },
     ])
     logConfiguration = {

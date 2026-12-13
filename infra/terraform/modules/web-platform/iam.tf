@@ -80,15 +80,23 @@ resource "aws_iam_role_policy" "web_task" {
 data "aws_iam_policy_document" "migrate_execution" {
   source_policy_documents = [data.aws_iam_policy_document.web_execution_base.json]
 
-  statement {
-    sid       = "ReadTheDatabaseMasterSecret"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.database.master_secret_arn]
+  # Only a new database's first release signs the master in by password
+  # (ADR-0049); afterwards the secret never reaches the task.
+  dynamic "statement" {
+    for_each = var.database_admin_sign_in == "password" ? [1] : []
+    content {
+      sid       = "ReadTheDatabaseMasterSecret"
+      actions   = ["secretsmanager:GetSecretValue"]
+      resources = [var.database.master_secret_arn]
+    }
   }
-  statement {
-    sid       = "DecryptTheDatabaseMasterSecret"
-    actions   = ["kms:Decrypt"]
-    resources = [var.database.kms_key_arn]
+  dynamic "statement" {
+    for_each = var.database_admin_sign_in == "password" ? [1] : []
+    content {
+      sid       = "DecryptTheDatabaseMasterSecret"
+      actions   = ["kms:Decrypt"]
+      resources = [var.database.kms_key_arn]
+    }
   }
   statement {
     sid       = "WriteMigrationLogs"
@@ -143,9 +151,20 @@ resource "aws_iam_role_policy" "migrate_execution" {
 
 data "aws_iam_policy_document" "migrate_task" {
   statement {
-    sid       = "ConnectAsTheSchemaOwnerOnly"
+    sid       = "ConnectAsTheSchemaOwner"
     actions   = ["rds-db:connect"]
     resources = ["${local.db_user_arn}/alotempo_owner"]
+  }
+  # The master user runs db:bootstrap-roles. Once it has created the roles
+  # it is a member of rds_iam and signs in only with a token (ADR-0049);
+  # this task already holds the master's identity, so this adds no reach.
+  dynamic "statement" {
+    for_each = var.database_admin_sign_in == "iam" ? [1] : []
+    content {
+      sid       = "ConnectAsTheMasterForRoleBootstrap"
+      actions   = ["rds-db:connect"]
+      resources = ["${local.db_user_arn}/${var.database.master_username}"]
+    }
   }
 }
 

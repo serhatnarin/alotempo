@@ -69,4 +69,25 @@ final class BootstrapDatabaseRolesTest extends TestCase
             $admin->statement('ALTER ROLE alotempo_app NOBYPASSRLS');
         }
     }
+
+    public function test_the_master_keeps_no_membership_in_the_owner_role(): void
+    {
+        // Regression (ADR-0049): an earlier bootstrap left the master an
+        // inheriting member of alotempo_owner; the next run must remove it,
+        // and no run may leave one behind.
+        Artisan::call('db:bootstrap-roles', ['--without-iam' => true]);
+        $admin = DB::connection('pgsql_admin');
+        $admin->statement('GRANT alotempo_owner TO CURRENT_USER');
+
+        $exitCodes = array_map(fn (): int => Artisan::call('db:bootstrap-roles', ['--without-iam' => true]), [1, 2]);
+        $this->assertSame([Command::SUCCESS, Command::SUCCESS], $exitCodes);
+
+        $grants = $admin->select(<<<'SQL'
+            SELECT m.grantor::regrole::text AS grantor FROM pg_auth_members m
+            JOIN pg_roles r ON r.oid = m.roleid
+            WHERE r.rolname = 'alotempo_owner' AND m.member = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+        SQL);
+        $this->assertSame([], $grants);
+        $this->assertSame('alotempo_owner', $admin->scalar("SELECT nspowner::regrole::text FROM pg_namespace WHERE nspname = 'public'"));
+    }
 }

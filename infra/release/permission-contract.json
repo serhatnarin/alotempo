@@ -496,6 +496,20 @@
         "plan",
         "apply"
       ],
+      "why": "database master sign-in facts (ADR-0049)",
+      "actions": [
+        "ssm:GetParameter"
+      ],
+      "resources": [
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/database/master-username",
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/database/admin-sign-in"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
       "why": "platform console settings",
       "actions": [
         "ssm:GetParameter"

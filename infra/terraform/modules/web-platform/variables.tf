@@ -13,6 +13,7 @@ variable "database" {
   type = object({
     endpoint          = string
     port              = number
+    master_username   = string
     master_secret_arn = string
     resource_id       = string
     security_group_id = string
@@ -79,5 +80,21 @@ variable "platform_console" {
       && can(regex("^[A-Za-z0-9+/=]{100,}$", var.platform_console.idp_certificate_body))
     )
     error_message = "platform_console needs a host name, https issuer and sign-in URLs and the certificate's base64 body without PEM armour."
+  }
+}
+
+variable "database_admin_sign_in" {
+  description = <<-EOT
+    How the migration task signs in as the RDS master user to run
+    db:bootstrap-roles (ADR-0049). "password" only for the first release of a
+    new database: that bootstrap makes the master a member of rds_iam, after
+    which RDS refuses its password and the environment must use "iam".
+  EOT
+  type        = string
+  default     = "password"
+
+  validation {
+    condition     = contains(["password", "iam"], var.database_admin_sign_in)
+    error_message = "database_admin_sign_in is \"password\" (first release of a new database only) or \"iam\"."
   }
 }

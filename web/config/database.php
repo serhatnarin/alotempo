@@ -114,6 +114,9 @@ return [
             'database' => env('DB_DATABASE', 'alotempo'),
             'username' => env('DB_ADMIN_USERNAME', 'postgres'),
             'password' => env('DB_ADMIN_PASSWORD', ''),
+            // After a database's first bootstrap the master is a member of
+            // rds_iam and RDS accepts only a token for it (ADR-0049).
+            'iam_auth' => (bool) env('DB_ADMIN_IAM_AUTH', false),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'search_path' => 'public',

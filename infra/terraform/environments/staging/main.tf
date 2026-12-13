@@ -42,4 +42,7 @@ module "web" {
   app_url  = "https://staging.alotempo.com"
   database = module.environment.database
   email    = module.email
+
+  # The first bootstrap (13 Dec 2026) made the master a member of rds_iam (ADR-0049).
+  database_admin_sign_in = "iam"
 }

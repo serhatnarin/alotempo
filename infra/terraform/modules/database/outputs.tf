@@ -8,6 +8,11 @@ output "port" {
   value       = aws_db_instance.this.port
 }
 
+output "master_username" {
+  description = "Name of the RDS master user (no credential)."
+  value       = aws_db_instance.this.username
+}
+
 output "master_user_secret_arn" {
   description = "Secrets Manager ARN of the RDS-managed master credentials (used only by migrations bootstrap)."
   value       = aws_db_instance.this.master_user_secret[0].secret_arn

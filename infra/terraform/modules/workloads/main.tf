@@ -31,6 +31,8 @@ data "aws_ssm_parameter" "platform" {
     "database/host",
     "database/port",
     "database/master-secret-arn",
+    "database/master-username",
+    "database/admin-sign-in",
     "database/security-group-id",
     "service-connect/namespace-arn",
     "mail/from-address",
