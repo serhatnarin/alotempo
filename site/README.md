@@ -6,7 +6,7 @@ Static Astro site for alotempo.com ([ADR-0033](../docs/adr/0033-public-website-a
 
 | Path | What |
 | --- | --- |
-| `/{en,tr}/cost-calculator/` | Interactive monthly cost calculator. Shows customer prices only. |
+| `/{en,tr}/cost-calculator/` | À-la-carte monthly cost calculator: visitors add and remove agent teams, countries, AI voice agent campaigns and WhatsApp messages. Customer prices only, approximate-estimate disclaimer, never names suppliers. The visitor's order is kept in their own browser (`localStorage`) only. |
 | `/internal/{en,tr}/cost-model/` | Internal build only: vendor cost, customer price and margin per line. Never deployed publicly. |
 
 ## Commands
@@ -21,6 +21,10 @@ npm run build          # public build + assertion that no internal pricing is sh
 npm run build:internal # adds the internal cost model (dist-internal/)
 npm run preview:bundle # self-contained HTML previews in preview/ (for private review links)
 ```
+
+## Supplier names are confidential
+
+Owner rule (2026-12-12): the infrastructure and service suppliers behind alotempo are SellTickets Ltd commercial secrets. Public pages never name them, never link their price pages, and never reveal hosting regions that identify them. `scripts/assert-public-build.mjs` fails the public build if any known supplier name, the supplier price sources or any internal pricing field appears in `dist/`. When a new supplier is added to `vendor-rates.json`, add its name to the `suppliers` list in that script in the same commit. Supplier names and sources are shown only in the internal build.
 
 ## Prices
 

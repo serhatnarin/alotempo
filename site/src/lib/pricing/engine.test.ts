@@ -27,18 +27,31 @@ const card: RateCard = {
   ],
 };
 
+const team = { name: "Sales", agents: 10, hoursPerDay: 8, workingDaysPerMonth: 20, occupancyPercent: 50, averageCallMinutes: 4 };
+const campaign = { name: "Renewals", callsPerMonth: 1_000, answerRatePercent: 40, averageMinutes: 2, llmId: "fast" };
+
 const inputs: CalculatorInputs = {
-  agents: 10,
-  hoursPerDay: 8,
-  workingDaysPerMonth: 20,
-  occupancyPercent: 50,
-  averageHumanCallMinutes: 4,
+  teams: [team],
+  destinations: [
+    { country: "AA", sharePercent: 50, numbers: 3 },
+    { country: "BB", sharePercent: 50, numbers: 5 },
+  ],
   mobileSharePercent: 50,
-  mix: { AA: 50, BB: 50 },
-  numbers: { AA: 3, BB: 5 },
-  ai: { enabled: true, callsPerMonth: 1_000, answerRatePercent: 40, averageMinutes: 2, llmId: "fast" },
-  whatsapp: { marketingPerMonth: 100, utilityPerMonth: 200 },
+  aiCampaigns: [campaign],
+  whatsapp: [
+    { country: "AA", category: "marketing", messagesPerMonth: 100 },
+    { country: "BB", category: "utility", messagesPerMonth: 200 },
+  ],
   recording: { enabled: true, sharePercent: 100, retentionDays: 30 },
+};
+
+const empty: CalculatorInputs = {
+  teams: [],
+  destinations: [],
+  mobileSharePercent: 80,
+  aiCampaigns: [],
+  whatsapp: [],
+  recording: { enabled: false, sharePercent: 100, retentionDays: 90 },
 };
 
 const line = (b: ReturnType<typeof calculate>, id: string): number => b.lines.find((l) => l.id === id)?.monthlyMicros ?? Number.NaN;
@@ -48,12 +61,21 @@ describe("calculate", () => {
 
   it("derives human minutes from staffing and adds per-call rounding", () => {
     // 10 agents x 8 h x 60 min x 20 days x 50 % = 48,000 min; 12,000 calls x 0.5 = 6,000 rounding minutes.
+    expect(b.metrics.agents).toBe(10);
     expect(b.metrics.humanMinutes).toBe(48_000);
     expect(b.metrics.humanBilledMinutes).toBe(54_000);
   });
 
-  it("blends carrier rates by destination mix and mobile share", () => {
-    // AA: 0.5*50k + 0.5*10k = 30k; BB: 0.5*70k + 0.5*30k = 50k; mix 50/50 -> 40k micros.
+  it("adds teams together", () => {
+    const two = calculate(card, { ...inputs, teams: [team, { ...team, agents: 5, averageCallMinutes: 0 }] });
+    expect(two.metrics.agents).toBe(15);
+    expect(two.metrics.humanMinutes).toBe(72_000);
+    // A team without an average call length adds minutes but no rounding.
+    expect(two.metrics.humanBilledMinutes).toBe(78_000);
+  });
+
+  it("blends carrier rates by destination share and mobile share", () => {
+    // AA: 0.5*50k + 0.5*10k = 30k; BB: 0.5*70k + 0.5*30k = 50k; 50/50 -> 40k micros.
     expect(b.metrics.carrierMinuteMicros).toBe(40_000);
     expect(line(b, "humanVoice")).toBe(54_000 * 40_000);
   });
@@ -62,25 +84,31 @@ describe("calculate", () => {
     expect(line(b, "phoneNumbers")).toBe(3 * 2_000_000);
   });
 
-  it("prices AI minutes with agent, chosen LLM and carrier leg", () => {
-    // 1,000 calls x 40 % = 400 connected x 2 min = 800 min.
+  it("prices AI campaigns with agent, chosen LLM and carrier leg", () => {
+    // 1,000 calls x 40 % = 400 answered x 2 min = 800 min.
     expect(b.metrics.aiMinutes).toBe(800);
     expect(line(b, "aiAgent")).toBe(800 * 90_000);
     expect(line(b, "aiCarrier")).toBe((800 + 400 * 0.5) * 40_000);
-    const advanced = calculate(card, { ...inputs, ai: { ...inputs.ai, llmId: "advanced" } });
-    expect(line(advanced, "aiAgent")).toBe(800 * 150_000);
+    const both = calculate(card, { ...inputs, aiCampaigns: [campaign, { ...campaign, llmId: "advanced" }] });
+    expect(line(both, "aiAgent")).toBe(800 * 90_000 + 800 * 150_000);
+    expect(both.metrics.perAiCallMicros).toBe(Math.round((line(both, "aiAgent") + line(both, "aiCarrier")) / 2_000));
   });
 
-  it("drops every AI cost when AI calls are switched off", () => {
-    const off = calculate(card, { ...inputs, ai: { ...inputs.ai, enabled: false } });
+  it("falls back to the first LLM for an unknown model id", () => {
+    const unknown = calculate(card, { ...inputs, aiCampaigns: [{ ...campaign, llmId: "nope" }] });
+    expect(line(unknown, "aiAgent")).toBe(800 * 90_000);
+  });
+
+  it("has no AI cost without AI campaigns", () => {
+    const off = calculate(card, { ...inputs, aiCampaigns: [] });
     expect(line(off, "aiAgent")).toBe(0);
     expect(line(off, "aiCarrier")).toBe(0);
     expect(off.metrics.perAiCallMicros).toBe(0);
     expect(off.metrics.perAiMinuteMicros).toBe(0);
   });
 
-  it("blends WhatsApp template prices by destination mix", () => {
-    expect(line(b, "whatsapp")).toBe(100 * 50_000 + 200 * 15_000);
+  it("prices WhatsApp messages by country and category", () => {
+    expect(line(b, "whatsapp")).toBe(100 * 40_000 + 200 * 20_000);
   });
 
   it("sizes recording storage over the retention period", () => {
@@ -100,21 +128,51 @@ describe("calculate", () => {
     expect(b.metrics.perAiMinuteMicros).toBe(Math.round(ai / 800));
   });
 
-  it("normalises a destination mix that does not add up to 100 %", () => {
-    const skewed = calculate(card, { ...inputs, mix: { AA: 30, BB: 30 } });
+  it("normalises destination shares that do not add up to 100 %", () => {
+    const skewed = calculate(card, {
+      ...inputs,
+      destinations: [
+        { country: "AA", sharePercent: 30, numbers: 0 },
+        { country: "BB", sharePercent: 30, numbers: 0 },
+      ],
+    });
     expect(skewed.mixTotalPercent).toBe(60);
     expect(skewed.metrics.carrierMinuteMicros).toBe(40_000);
+  });
+
+  it("ignores destinations and WhatsApp countries missing from the rate card", () => {
+    const unknown = calculate(card, {
+      ...inputs,
+      destinations: [...inputs.destinations, { country: "ZZ", sharePercent: 100, numbers: 9 }],
+      whatsapp: [...inputs.whatsapp, { country: "ZZ", category: "marketing", messagesPerMonth: 1_000 }],
+    });
+    expect(unknown.lines).toEqual(b.lines);
+  });
+
+  it("flags calls ordered without any destination", () => {
+    const none = calculate(card, { ...inputs, destinations: [] });
+    expect(none.needsDestination).toBe(true);
+    expect(line(none, "humanVoice")).toBe(0);
+    expect(b.needsDestination).toBe(false);
+  });
+
+  it("charges only the platform for an empty order", () => {
+    const e = calculate(card, empty);
+    expect(e.totalMicros).toBe(1_500_000_000);
+    expect(e.needsDestination).toBe(false);
+    expect(e.metrics.perAgentMonthlyMicros).toBe(0);
   });
 
   it("treats negative, empty and non-finite inputs as zero", () => {
     const bad = calculate(card, {
       ...inputs,
-      agents: -5,
-      hoursPerDay: Number.NaN,
-      mix: { AA: -10, BB: Number.POSITIVE_INFINITY },
-      numbers: { AA: -1 },
-      ai: { ...inputs.ai, callsPerMonth: -1 },
-      whatsapp: { marketingPerMonth: -1, utilityPerMonth: Number.NaN },
+      teams: [{ ...team, agents: -5, hoursPerDay: Number.NaN }],
+      destinations: [
+        { country: "AA", sharePercent: -10, numbers: -1 },
+        { country: "BB", sharePercent: Number.POSITIVE_INFINITY, numbers: 0 },
+      ],
+      aiCampaigns: [{ ...campaign, callsPerMonth: -1 }],
+      whatsapp: [{ country: "AA", category: "marketing", messagesPerMonth: Number.NaN }],
     });
     expect(line(bad, "humanVoice")).toBe(0);
     expect(line(bad, "phoneNumbers")).toBe(0);
@@ -125,7 +183,7 @@ describe("calculate", () => {
   });
 
   it("caps percentages at 100", () => {
-    const over = calculate(card, { ...inputs, occupancyPercent: 250 });
+    const over = calculate(card, { ...inputs, teams: [{ ...team, occupancyPercent: 250 }] });
     expect(over.metrics.humanMinutes).toBe(96_000);
   });
 });
@@ -162,28 +220,30 @@ describe("markup", () => {
 describe("repository pricing data", () => {
   const cost = costRateCard(vendorRates as VendorRates);
   const def = defaults as CalculatorInputs;
+  const countries = new Set(cost.destinations.map((d) => d.country));
 
-  it("validates and covers every default destination", () => {
-    const countries = cost.destinations.map((d) => d.country).sort();
-    expect(Object.keys(def.mix).sort()).toEqual(countries);
-    expect(Object.keys(def.numbers).sort()).toEqual(countries);
-    expect(Object.values(def.mix).reduce((s, v) => s + v, 0)).toBe(100);
+  it("uses only priced countries in the example order", () => {
+    for (const d of def.destinations) expect(countries.has(d.country)).toBe(true);
+    for (const w of def.whatsapp) expect(countries.has(w.country)).toBe(true);
+    expect(def.destinations.reduce((s, d) => s + d.sharePercent, 0)).toBe(100);
   });
 
-  it("only defaults to numbers that can be bought", () => {
-    for (const d of cost.destinations) {
-      if (d.numberMonthlyMicros === null) expect(def.numbers[d.country]).toBe(0);
+  it("only orders numbers that can be bought", () => {
+    for (const d of def.destinations) {
+      const rate = cost.destinations.find((r) => r.country === d.country);
+      if (rate?.numberMonthlyMicros === null) expect(d.numbers).toBe(0);
     }
   });
 
-  it("knows the default LLM", () => {
-    expect(cost.llm.map((l) => l.id)).toContain(def.ai.llmId);
+  it("knows every example campaign's language model", () => {
+    for (const c of def.aiCampaigns) expect(cost.llm.map((l) => l.id)).toContain(c.llmId);
   });
 
-  it("produces a finite total for the Omnipulse defaults", () => {
+  it("produces a finite total for the example order", () => {
     const b = calculate(cost, def);
     expect(Number.isSafeInteger(b.totalMicros)).toBe(true);
     expect(b.totalMicros).toBeGreaterThan(0);
+    expect(b.needsDestination).toBe(false);
   });
 });
 

@@ -9,65 +9,81 @@ function nonNegative(value: number): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+function whole(value: number): number {
+  return Math.floor(nonNegative(value));
+}
+
 function percent(value: number): number {
   return Math.min(nonNegative(value), 100) / 100;
 }
 
-/** Destination weights normalised to sum to 1. Unknown countries are ignored. */
-function weights(card: RateCard, mix: Readonly<Record<string, number>>): { weights: Map<string, number>; total: number } {
-  let total = 0;
-  for (const d of card.destinations) total += nonNegative(mix[d.country] ?? 0);
-  const result = new Map<string, number>();
-  for (const d of card.destinations) {
-    result.set(d.country, total > 0 ? nonNegative(mix[d.country] ?? 0) / total : 0);
-  }
-  return { weights: result, total };
-}
-
 /**
- * Computes the monthly cost breakdown for a rate card.
+ * Computes the monthly cost breakdown of an order for a rate card.
  * The same function produces vendor cost (cost card) and customer price (customer card).
+ * Every list in the order may be empty; destinations unknown to the rate card are ignored.
  */
 export function calculate(card: RateCard, inputs: CalculatorInputs): CostBreakdown {
-  const { weights: w, total: mixTotalPercent } = weights(card, inputs.mix);
+  const rates = new Map(card.destinations.map((d) => [d.country, d]));
   const mobileShare = percent(inputs.mobileSharePercent);
 
-  // Blended per-minute carrier price and per-message WhatsApp prices for the destination mix.
+  // Destination mix: shares are normalised to 100 %.
+  let mixTotalPercent = 0;
+  for (const d of inputs.destinations) if (rates.has(d.country)) mixTotalPercent += nonNegative(d.sharePercent);
   let carrierMinute = 0;
-  let waMarketing = 0;
-  let waUtility = 0;
   let numbers = 0;
-  for (const d of card.destinations) {
-    const share = w.get(d.country) ?? 0;
-    carrierMinute += share * (mobileShare * d.mobileMicros + (1 - mobileShare) * d.landlineMicros);
-    waMarketing += share * d.whatsappMarketingMicros;
-    waUtility += share * d.whatsappUtilityMicros;
-    if (d.numberMonthlyMicros !== null) {
-      numbers += Math.floor(nonNegative(inputs.numbers[d.country] ?? 0)) * d.numberMonthlyMicros;
-    }
+  for (const d of inputs.destinations) {
+    const rate = rates.get(d.country);
+    if (!rate) continue;
+    const share = mixTotalPercent > 0 ? nonNegative(d.sharePercent) / mixTotalPercent : 0;
+    carrierMinute += share * (mobileShare * rate.mobileMicros + (1 - mobileShare) * rate.landlineMicros);
+    if (rate.numberMonthlyMicros !== null) numbers += whole(d.numbers) * rate.numberMonthlyMicros;
   }
 
-  // Human agents: connected minutes from staffing, billed minutes include per-call rounding.
-  const agents = Math.floor(nonNegative(inputs.agents));
-  const humanMinutes =
-    agents *
-    nonNegative(inputs.hoursPerDay) *
-    MINUTES_PER_HOUR *
-    nonNegative(inputs.workingDaysPerMonth) *
-    percent(inputs.occupancyPercent);
-  const averageHumanCall = nonNegative(inputs.averageHumanCallMinutes);
-  const humanCalls = averageHumanCall > 0 ? humanMinutes / averageHumanCall : 0;
+  // Human agents: connected minutes from each team's staffing; billed minutes include per-call rounding.
+  let agents = 0;
+  let humanMinutes = 0;
+  let humanCalls = 0;
+  for (const team of inputs.teams) {
+    const teamAgents = whole(team.agents);
+    const minutes =
+      teamAgents *
+      nonNegative(team.hoursPerDay) *
+      MINUTES_PER_HOUR *
+      nonNegative(team.workingDaysPerMonth) *
+      percent(team.occupancyPercent);
+    const average = nonNegative(team.averageCallMinutes);
+    agents += teamAgents;
+    humanMinutes += minutes;
+    humanCalls += average > 0 ? minutes / average : 0;
+  }
   const humanBilledMinutes = humanMinutes + humanCalls * card.carrierRoundingMinutesPerCall;
 
-  // AI voice agent outbound calls: only answered calls incur agent, LLM and carrier minutes.
-  const ai = inputs.ai;
-  const llm = card.llm.find((l) => l.id === ai.llmId) ?? card.llm[0];
-  const aiAttemptedCalls = ai.enabled ? Math.floor(nonNegative(ai.callsPerMonth)) : 0;
-  const aiConnectedCalls = aiAttemptedCalls * percent(ai.answerRatePercent);
-  const aiAverage = nonNegative(ai.averageMinutes);
-  const aiMinutes = aiConnectedCalls * aiAverage;
-  const aiBilledCarrierMinutes = aiConnectedCalls > 0 && aiAverage > 0 ? aiMinutes + aiConnectedCalls * card.carrierRoundingMinutesPerCall : 0;
-  const aiAgentMinute = card.aiAgentMinuteMicros + (llm?.minuteMicros ?? 0);
+  // AI voice agent campaigns: only answered calls incur agent, language-model and carrier minutes.
+  let aiAttemptedCalls = 0;
+  let aiConnectedCalls = 0;
+  let aiMinutes = 0;
+  let aiAgentCost = 0;
+  let aiBilledCarrierMinutes = 0;
+  for (const campaign of inputs.aiCampaigns) {
+    const attempted = whole(campaign.callsPerMonth);
+    const connected = attempted * percent(campaign.answerRatePercent);
+    const minutes = connected * nonNegative(campaign.averageMinutes);
+    const llm = card.llm.find((l) => l.id === campaign.llmId) ?? card.llm[0];
+    aiAttemptedCalls += attempted;
+    aiConnectedCalls += connected;
+    aiMinutes += minutes;
+    aiAgentCost += minutes * (card.aiAgentMinuteMicros + (llm?.minuteMicros ?? 0));
+    if (minutes > 0) aiBilledCarrierMinutes += minutes + connected * card.carrierRoundingMinutesPerCall;
+  }
+
+  // WhatsApp: business-initiated template messages, priced by recipient country and category.
+  let whatsapp = 0;
+  for (const w of inputs.whatsapp) {
+    const rate = rates.get(w.country);
+    if (!rate) continue;
+    const price = w.category === "marketing" ? rate.whatsappMarketingMicros : rate.whatsappUtilityMicros;
+    whatsapp += whole(w.messagesPerMonth) * price;
+  }
 
   // Recordings: steady-state stored volume over the retention period.
   const rec = inputs.recording;
@@ -83,21 +99,14 @@ export function calculate(card: RateCard, inputs: CalculatorInputs): CostBreakdo
     { id: "platform", monthlyMicros: round(platform) },
     { id: "humanVoice", monthlyMicros: round(humanBilledMinutes * carrierMinute) },
     { id: "phoneNumbers", monthlyMicros: round(numbers) },
-    { id: "aiAgent", monthlyMicros: round(aiMinutes * aiAgentMinute) },
+    { id: "aiAgent", monthlyMicros: round(aiAgentCost) },
     { id: "aiCarrier", monthlyMicros: round(aiBilledCarrierMinutes * carrierMinute) },
-    {
-      id: "whatsapp",
-      monthlyMicros: round(
-        Math.floor(nonNegative(inputs.whatsapp.marketingPerMonth)) * waMarketing +
-          Math.floor(nonNegative(inputs.whatsapp.utilityPerMonth)) * waUtility,
-      ),
-    },
+    { id: "whatsapp", monthlyMicros: round(whatsapp) },
     { id: "recordings", monthlyMicros: round(recordingStorageGb * card.recordingStorageGbMonthMicros) },
   ];
   const totalMicros = lines.reduce((sum, l) => sum + l.monthlyMicros, 0);
   const byId = (id: CostLine["id"]): Micros => lines.find((l) => l.id === id)?.monthlyMicros ?? 0;
   const aiTotal = byId("aiAgent") + byId("aiCarrier");
-  const nonAi = totalMicros - aiTotal;
 
   return {
     kind: card.kind,
@@ -105,17 +114,19 @@ export function calculate(card: RateCard, inputs: CalculatorInputs): CostBreakdo
     lines,
     totalMicros,
     metrics: {
+      agents,
       humanMinutes,
       humanBilledMinutes,
       aiConnectedCalls,
       aiMinutes,
       recordingStorageGb,
       carrierMinuteMicros: round(carrierMinute),
-      perAgentMonthlyMicros: agents > 0 ? round(nonAi / agents) : 0,
+      perAgentMonthlyMicros: agents > 0 ? round((totalMicros - aiTotal) / agents) : 0,
       perAiMinuteMicros: aiMinutes > 0 ? round(aiTotal / aiMinutes) : 0,
       perAiCallMicros: aiAttemptedCalls > 0 ? round(aiTotal / aiAttemptedCalls) : 0,
     },
     mixTotalPercent,
+    needsDestination: (humanMinutes > 0 || aiMinutes > 0) && mixTotalPercent === 0,
   };
 }
 

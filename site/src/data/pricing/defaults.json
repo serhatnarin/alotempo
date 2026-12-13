@@ -1,14 +1,32 @@
 {
-  "$comment": "Default calculator inputs for Omnipulse (tenant #1). Agent count and hours: owner 2026-12-12. Destination mix and AI volumes: assumptions from docs/architecture/carrier-selection.md; every value is adjustable on the page.",
-  "agents": 30,
-  "hoursPerDay": 7,
-  "workingDaysPerMonth": 22,
-  "occupancyPercent": 70,
-  "averageHumanCallMinutes": 3,
+  "$comment": "Example order shown when the calculator opens (Omnipulse, tenant #1). Agent count and hours: owner 2026-12-12. Destination shares, numbers, AI and WhatsApp volumes: assumptions from docs/architecture/carrier-selection.md. Visitors add, change and remove every item.",
+  "teams": [
+    { "name": "", "agents": 30, "hoursPerDay": 7, "workingDaysPerMonth": 22, "occupancyPercent": 70, "averageCallMinutes": 3 }
+  ],
+  "destinations": [
+    { "country": "ES", "sharePercent": 20, "numbers": 2 },
+    { "country": "MX", "sharePercent": 10, "numbers": 2 },
+    { "country": "CO", "sharePercent": 10, "numbers": 2 },
+    { "country": "AR", "sharePercent": 5, "numbers": 1 },
+    { "country": "CL", "sharePercent": 5, "numbers": 1 },
+    { "country": "PE", "sharePercent": 5, "numbers": 0 },
+    { "country": "SA", "sharePercent": 8, "numbers": 0 },
+    { "country": "AE", "sharePercent": 7, "numbers": 0 },
+    { "country": "GB", "sharePercent": 7, "numbers": 1 },
+    { "country": "US", "sharePercent": 8, "numbers": 1 },
+    { "country": "TR", "sharePercent": 15, "numbers": 0 }
+  ],
   "mobileSharePercent": 80,
-  "mix": { "ES": 20, "MX": 10, "CO": 10, "AR": 5, "CL": 5, "PE": 5, "SA": 8, "AE": 7, "GB": 7, "US": 8, "TR": 15 },
-  "numbers": { "ES": 2, "MX": 2, "CO": 2, "AR": 1, "CL": 1, "PE": 0, "SA": 0, "AE": 0, "GB": 1, "US": 1, "TR": 0 },
-  "ai": { "enabled": true, "callsPerMonth": 10000, "answerRatePercent": 45, "averageMinutes": 2.5, "llmId": "fast" },
-  "whatsapp": { "marketingPerMonth": 5000, "utilityPerMonth": 5000 },
+  "aiCampaigns": [
+    { "name": "", "callsPerMonth": 10000, "answerRatePercent": 45, "averageMinutes": 2.5, "llmId": "fast" }
+  ],
+  "whatsapp": [
+    { "country": "ES", "category": "marketing", "messagesPerMonth": 2000 },
+    { "country": "MX", "category": "marketing", "messagesPerMonth": 1500 },
+    { "country": "CO", "category": "marketing", "messagesPerMonth": 1500 },
+    { "country": "ES", "category": "utility", "messagesPerMonth": 2000 },
+    { "country": "MX", "category": "utility", "messagesPerMonth": 1500 },
+    { "country": "CO", "category": "utility", "messagesPerMonth": 1500 }
+  ],
   "recording": { "enabled": true, "sharePercent": 100, "retentionDays": 90 }
 }

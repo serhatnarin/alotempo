@@ -22,11 +22,22 @@ if (files.some((f) => f.includes(`${join(dist, "internal")}`))) problems.push("i
 
 // Internal-only fields and strings (src/lib/pricing/data.ts, internalMessages in src/i18n/messages.ts).
 const forbidden = ['"kind":"cost"', "markupBasisPoints", "internalBanner", "colMargin", "Markup", "Kâr payı", "vendor cost"];
+// Owner rule (2026-12-12): infrastructure suppliers are SellTickets Ltd commercial secrets and are never
+// named on public pages. Word-boundary, case-insensitive; "<meta" HTML tags are not a supplier name.
+const suppliers = [
+  /\btwilio\b/i, /\beleven ?labs\b/i, /\btelnyx\b/i, /\bdidww\b/i, /\bvonage\b/i, /\bverimor\b/i, /\bnetgsm\b/i,
+  /\baws\b/i, /\bamazon\b/i, /\bbedrock\b/i, /\banthropic\b/i, /\bclaude\b/i, /\bhaiku\b/i, /\bsonnet\b/i,
+  /\bcloudflare\b/i, /\bmeta platforms\b/i, /facebook\.com/i, /\bfrankfurt\b/i, /eu-central-1/i,
+];
 let cards = 0;
 for (const file of files.filter((f) => /\.(html|js|json)$/.test(f))) {
   const text = await readFile(file, "utf8");
   for (const needle of forbidden) {
     if (text.includes(needle)) problems.push(`${file.slice(dist.length)} contains ${needle}`);
+  }
+  for (const pattern of suppliers) {
+    const match = text.match(pattern);
+    if (match) problems.push(`${file.slice(dist.length)} names a supplier (${match[0]})`);
   }
   cards += (text.match(/"kind":"customer"/g) ?? []).length;
 }

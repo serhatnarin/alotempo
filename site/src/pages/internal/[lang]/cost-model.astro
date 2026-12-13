@@ -27,5 +27,5 @@ const { cost, customer, markupBasisPoints } = internalRateCards();
   alternate={{ lang: other, href: `/internal/${other}/cost-model/` }}
   noindex
 >
-  <CostCalculator lang={lang} card={customer} defaults={defaultInputs} sources={sources} internal={{ cost, markupBasisPoints }} />
+  <CostCalculator lang={lang} card={customer} defaults={defaultInputs} internal={{ cost, markupBasisPoints, sources }} />
 </Base>

@@ -1,8 +1,9 @@
 ---
 /**
- * Interactive cost calculator (ADR-0033).
- * Public mode receives only the customer rate card (prices with commercial terms built in).
- * Internal mode additionally receives the vendor cost card and shows cost, price and margin.
+ * A-la-carte cost calculator (ADR-0033). The visitor adds and removes agent teams, countries,
+ * AI voice agent campaigns and WhatsApp messages; ui.ts renders the rows and recalculates.
+ * Public mode receives only the customer rate card (prices with commercial terms built in) and
+ * never names suppliers. Internal mode adds the vendor cost card, margin and supplier sources.
  */
 import { internalMessages, locales, messages, type Lang } from "../i18n/messages";
 import type { CalculatorInputs, RateCard } from "../lib/pricing/types";
@@ -12,24 +13,38 @@ interface Props {
   lang: Lang;
   card: RateCard;
   defaults: CalculatorInputs;
-  sources: readonly Source[];
-  internal?: { cost: RateCard; markupBasisPoints: number };
+  internal?: { cost: RateCard; markupBasisPoints: number; sources: readonly Source[] };
 }
 
-const { lang, card, defaults, sources, internal } = Astro.props;
+const { lang, card, defaults, internal } = Astro.props;
 if (card.kind !== "customer") throw new Error("CostCalculator renders customer prices only");
 const t = messages[lang];
 const it = internal ? internalMessages[lang] : null;
 const locale = locales[lang];
 const regionNames = new Intl.DisplayNames([locale], { type: "region" });
-const countries = card.destinations.map((d) => ({ ...d, name: regionNames.of(d.country) ?? d.country }));
+const countryNames: Record<string, string> = Object.fromEntries(card.destinations.map((d) => [d.country, regionNames.of(d.country) ?? d.country]));
+const collator = new Intl.Collator(locale);
+const countries = [...card.destinations].sort((a, b) => collator.compare(countryNames[a.country] ?? a.country, countryNames[b.country] ?? b.country));
 const checkedOn = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${card.checkedOn}T00:00:00Z`));
-const llmLabel = (id: string): string => (t as unknown as Record<string, string>)[`llm_${id}`] ?? id;
 const money = (micros: number, digits: number): string =>
   new Intl.NumberFormat(locale, { style: "currency", currency: card.currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(micros / 1_000_000);
 
-// Data for the client script. Only what this page may show is serialised.
-const payload = JSON.stringify({ locale, card, defaults, t, internal: internal && it ? { ...internal, t: it } : null });
+// Data for the client script. Only what this page may show is serialised: no sources, no cost card in public mode.
+const payload = JSON.stringify({
+  locale,
+  card,
+  defaults,
+  countryNames,
+  t,
+  internal: internal && it ? { cost: internal.cost, markupBasisPoints: internal.markupBasisPoints, t: it } : null,
+});
+
+const sections = [
+  { list: "teams", heading: t.teamsHeading, lede: t.teamsLede, add: t.addTeam },
+  { list: "destinations", heading: t.destinationsHeading, lede: t.destinationsLede, add: t.addDestination },
+  { list: "aiCampaigns", heading: t.aiHeading, lede: t.aiLede, add: t.addAi },
+  { list: "whatsapp", heading: t.whatsappHeading, lede: t.whatsappLede, add: t.addWhatsapp },
+] as const;
 ---
 
 <section class="calc" id="calculator" data-calculator>
@@ -46,130 +61,52 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
       <p class="total-value" data-out="total">…</p>
       <dl class="kpis">
         <div><dt data-out="perAgent">…</dt><dd>{t.perAgent}</dd></div>
-        <div data-ai-only><dt data-out="perAiMinute">…</dt><dd>{t.perAiMinute}</dd></div>
-        <div data-ai-only><dt data-out="perAiCall">…</dt><dd>{t.perAiCall}</dd></div>
+        <div><dt data-out="perAiMinute">…</dt><dd>{t.perAiMinute}</dd></div>
+        <div><dt data-out="perAiCall">…</dt><dd>{t.perAiCall}</dd></div>
       </dl>
-      <p class="fine">{t.excludes}</p>
     </div>
   </div>
 
+  <p class="disclaimer" role="note">{t.disclaimer}</p>
+
+  <noscript><p class="disclaimer">{t.noscript}</p></noscript>
+
   <div class="grid">
     <form class="inputs" data-form novalidate>
-      <fieldset>
-        <legend>{t.teamHeading}</legend>
-        <div class="row">
-          <label for="agents">{t.agents}</label>
-          <input id="agents" type="number" inputmode="numeric" min="0" step="1" value={defaults.agents} data-path="agents" />
-        </div>
-        <div class="row">
-          <label for="hoursPerDay">{t.hoursPerDay}</label>
-          <span class="unit"><input id="hoursPerDay" type="number" inputmode="decimal" min="0" max="24" step="0.5" value={defaults.hoursPerDay} data-path="hoursPerDay" /><span>{t.hoursUnit}</span></span>
-        </div>
-        <div class="row">
-          <label for="workingDays">{t.workingDays}</label>
-          <span class="unit"><input id="workingDays" type="number" inputmode="numeric" min="0" max="31" step="1" value={defaults.workingDaysPerMonth} data-path="workingDaysPerMonth" /><span>{t.daysUnit}</span></span>
-        </div>
-        <div class="row">
-          <label for="occupancy">{t.occupancy}<small>{t.occupancyHint}</small></label>
-          <span class="unit"><input id="occupancy" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.occupancyPercent} data-path="occupancyPercent" /><span>{t.percentUnit}</span></span>
-        </div>
-        <div class="row">
-          <label for="averageCall">{t.averageCall}</label>
-          <span class="unit"><input id="averageCall" type="number" inputmode="decimal" min="0" step="0.5" value={defaults.averageHumanCallMinutes} data-path="averageHumanCallMinutes" /><span>{t.minutesUnit}</span></span>
-        </div>
-      </fieldset>
+      <div class="toolbar">
+        <button type="button" class="secondary" data-action="reset">{t.reset}</button>
+      </div>
 
-      <fieldset>
-        <legend>{t.destinationsHeading}</legend>
-        <p class="hint">{t.destinationsLede}</p>
-        <div class="row">
-          <label for="mobileShare">{t.mobileShare}</label>
-          <span class="unit"><input id="mobileShare" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.mobileSharePercent} data-path="mobileSharePercent" /><span>{t.percentUnit}</span></span>
-        </div>
-        <div class="countries">
-          {countries.map((c) => (
-            <div class="row compact">
-              <label for={`mix-${c.country}`}>{c.name}</label>
-              <span class="unit"><input id={`mix-${c.country}`} type="number" inputmode="numeric" min="0" max="100" step="1" value={defaults.mix[c.country] ?? 0} data-path={`mix.${c.country}`} /><span>{t.percentUnit}</span></span>
+      {sections.map((s) => (
+        <fieldset>
+          <legend>{s.heading}</legend>
+          <p class="hint">{s.lede}</p>
+          {s.list === "destinations" && (
+            <div class="row">
+              <label for="mobileShare">{t.mobileShare}</label>
+              <span class="unit"><input id="mobileShare" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.mobileSharePercent} /><span>{t.percentUnit}</span></span>
             </div>
-          ))}
-        </div>
-        <p class="hint" data-out="mixTotal"></p>
-      </fieldset>
-
-      <fieldset>
-        <legend>{t.numbersHeading}</legend>
-        <p class="hint">{t.numbersLede}</p>
-        <div class="countries">
-          {countries.map((c) => (
-            <div class="row compact">
-              <label for={`num-${c.country}`}>{c.name}</label>
-              {c.numberMonthlyMicros === null ? (
-                <span class="na">{t.noLocalNumber}</span>
-              ) : (
-                <input id={`num-${c.country}`} type="number" inputmode="numeric" min="0" step="1" value={defaults.numbers[c.country] ?? 0} data-path={`numbers.${c.country}`} />
-              )}
-            </div>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>{t.aiHeading}</legend>
-        <p class="hint">{t.aiLede}</p>
-        <div class="row switch">
-          <label for="aiEnabled">{t.aiEnabled}</label>
-          <input id="aiEnabled" type="checkbox" checked={defaults.ai.enabled} data-path="ai.enabled" />
-        </div>
-        <div class="row" data-ai-input>
-          <label for="aiCalls">{t.aiCalls}</label>
-          <input id="aiCalls" type="number" inputmode="numeric" min="0" step="100" value={defaults.ai.callsPerMonth} data-path="ai.callsPerMonth" />
-        </div>
-        <div class="row" data-ai-input>
-          <label for="aiAnswer">{t.aiAnswerRate}<small>{t.aiAnswerRateHint}</small></label>
-          <span class="unit"><input id="aiAnswer" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.ai.answerRatePercent} data-path="ai.answerRatePercent" /><span>{t.percentUnit}</span></span>
-        </div>
-        <div class="row" data-ai-input>
-          <label for="aiAverage">{t.aiAverage}</label>
-          <span class="unit"><input id="aiAverage" type="number" inputmode="decimal" min="0" step="0.5" value={defaults.ai.averageMinutes} data-path="ai.averageMinutes" /><span>{t.minutesUnit}</span></span>
-        </div>
-        <div class="row" data-ai-input>
-          <label for="aiModel">{t.aiModel}</label>
-          <select id="aiModel" data-path="ai.llmId">
-            {card.llm.map((l) => (
-              <option value={l.id} selected={l.id === defaults.ai.llmId}>{llmLabel(l.id)}</option>
-            ))}
-          </select>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>{t.whatsappHeading}</legend>
-        <p class="hint">{t.whatsappLede}</p>
-        <div class="row">
-          <label for="waMarketing">{t.waMarketing}</label>
-          <input id="waMarketing" type="number" inputmode="numeric" min="0" step="100" value={defaults.whatsapp.marketingPerMonth} data-path="whatsapp.marketingPerMonth" />
-        </div>
-        <div class="row">
-          <label for="waUtility">{t.waUtility}</label>
-          <input id="waUtility" type="number" inputmode="numeric" min="0" step="100" value={defaults.whatsapp.utilityPerMonth} data-path="whatsapp.utilityPerMonth" />
-        </div>
-      </fieldset>
+          )}
+          <ol class="items" data-list-items={s.list}></ol>
+          {s.list === "destinations" && <p class="hint" data-out="mixTotal"></p>}
+          <button type="button" class="add" data-action="add" data-list={s.list}><span aria-hidden="true">+</span> {s.add}</button>
+        </fieldset>
+      ))}
 
       <fieldset>
         <legend>{t.recordingHeading}</legend>
         <p class="hint">{t.recordingLede}</p>
         <div class="row switch">
           <label for="recEnabled">{t.recordingEnabled}</label>
-          <input id="recEnabled" type="checkbox" checked={defaults.recording.enabled} data-path="recording.enabled" />
+          <input id="recEnabled" type="checkbox" checked={defaults.recording.enabled} />
         </div>
         <div class="row" data-rec-input>
           <label for="recShare">{t.recordingShare}</label>
-          <span class="unit"><input id="recShare" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.recording.sharePercent} data-path="recording.sharePercent" /><span>{t.percentUnit}</span></span>
+          <span class="unit"><input id="recShare" type="number" inputmode="numeric" min="0" max="100" step="5" value={defaults.recording.sharePercent} /><span>{t.percentUnit}</span></span>
         </div>
         <div class="row" data-rec-input>
           <label for="recRetention">{t.recordingRetention}</label>
-          <span class="unit"><input id="recRetention" type="number" inputmode="numeric" min="0" max="3650" step="15" value={defaults.recording.retentionDays} data-path="recording.retentionDays" /><span>{t.daysUnit}</span></span>
+          <span class="unit"><input id="recRetention" type="number" inputmode="numeric" min="0" max="3650" step="15" value={defaults.recording.retentionDays} /><span>{t.daysUnit}</span></span>
         </div>
       </fieldset>
     </form>
@@ -177,6 +114,7 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
     <aside class="summary" aria-labelledby="breakdown-heading">
       <h2 id="breakdown-heading">{t.breakdownHeading}</h2>
       <ol class="bars" data-out="lines"></ol>
+      <p class="hint included">{t.platformIncluded}</p>
       {it && (
         <div class="scroll">
           <table class="internal-table">
@@ -187,6 +125,7 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
       )}
       <h3>{t.usageHeading}</h3>
       <ul class="usage" data-out="usage"></ul>
+      <p class="fine">{t.disclaimer}</p>
     </aside>
   </div>
 
@@ -208,10 +147,10 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
         <tbody>
           {countries.map((c) => (
             <tr>
-              <th scope="row">{c.name}</th>
+              <th scope="row">{countryNames[c.country]}</th>
               <td>{money(c.landlineMicros, 4)}</td>
               <td>{money(c.mobileMicros, 4)}</td>
-              <td>{c.numberMonthlyMicros === null ? t.noLocalNumber : money(c.numberMonthlyMicros, 2)}</td>
+              <td>{c.numberMonthlyMicros === null ? t.notAvailable : money(c.numberMonthlyMicros, 2)}</td>
               <td>{money(c.whatsappMarketingMicros, 4)}</td>
               <td>{money(c.whatsappUtilityMicros, 4)}</td>
             </tr>
@@ -230,11 +169,12 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
       <h2>{t.notIncludedHeading}</h2>
       <ul>{t.notIncluded.map((a) => <li>{a}</li>)}</ul>
     </div>
-    <div>
-      <h2>{t.sourcesHeading}</h2>
-      <p class="hint">{t.sourcesLede}</p>
-      <ul>{sources.map((s) => <li><a href={s.url} rel="noopener noreferrer">{s.label}</a></li>)}</ul>
-    </div>
+    {internal && it && (
+      <div>
+        <h2>{it.sourcesHeading}</h2>
+        <ul>{internal.sources.map((s) => <li><a href={s.url} rel="noopener noreferrer">{s.label}</a></li>)}</ul>
+      </div>
+    )}
   </section>
 
   <script type="application/json" data-calculator-data set:html={payload.replace(/</g, "\\u003c")} />
@@ -248,7 +188,7 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
 <style>
   .calc { padding-block: 8px 0; }
   .internal-banner { background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-weight: 600; }
-  .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: end; padding-block: clamp(24px, 6vw, 72px) clamp(24px, 4vw, 48px); border-bottom: 1px solid var(--line); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: end; padding-block: clamp(24px, 6vw, 72px) clamp(20px, 3vw, 32px); }
   h1 { font-size: clamp(34px, 5.2vw, 60px); line-height: 1.04; letter-spacing: -0.02em; font-weight: 700; margin: 0 0 20px; }
   .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 60ch; margin: 0 0 16px; }
   .checked { color: var(--muted); font-size: 15px; margin: 0; }
@@ -258,29 +198,53 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }
   .kpis dt { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .kpis dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; line-height: 1.35; }
-  .fine { margin: 20px 0 0; font-size: 14px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(24px, 5vw, 64px); padding-block: 40px; align-items: start; }
-  fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 0 0 28px; margin-bottom: 28px; }
+  .disclaimer { margin: 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; font-size: 15px; }
+  .fine { margin: 24px 0 0; font-size: 14px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(24px, 5vw, 64px); padding-block: 32px 40px; align-items: start; }
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0 0 28px; padding: 0 0 28px; min-width: 0; }
   legend { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; padding: 0; margin-bottom: 8px; }
   .hint { color: var(--muted); font-size: 15px; margin: 0 0 12px; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 8px; }
   .row label { font-weight: 500; }
-  .row small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
-  .countries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
-  .compact { padding-block: 4px; }
-  .row > input, .row > select, .row > .unit, .row > .na { flex: none; }
-  .unit { display: inline-flex; align-items: center; gap: 8px; }
-  .unit span { color: var(--muted); min-width: 2.2em; }
-  input[type="number"], select { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 8px 12px; width: 7.5em; text-align: right; font-variant-numeric: tabular-nums; }
-  select { width: auto; max-width: 100%; text-align: left; }
-  input:hover, select:hover { border-color: var(--muted); }
+  .row > input, .row > select, .row > .unit { flex: none; }
+  .unit, .calc :global(.unit) { display: inline-flex; align-items: center; gap: 8px; }
+  .unit span, .calc :global(.unit span) { color: var(--muted); min-width: 2.2em; }
+  input[type="number"], .calc :global(input[type="number"]), .calc :global(input.name), .calc :global(select) {
+    font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 8px 12px; font-variant-numeric: tabular-nums;
+  }
+  input[type="number"], .calc :global(input[type="number"]) { width: 7.5em; text-align: right; }
+  .calc :global(select) { max-width: 100%; }
+  .calc :global(input:hover), .calc :global(select:hover) { border-color: var(--muted); }
   input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--ink); }
   .switch { min-height: 44px; }
-  .na { color: var(--muted); font-size: 15px; }
   [data-disabled] { opacity: 0.4; }
+  .items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; }
+  .items :global(.item) { background: var(--panel); border-radius: 20px; padding: 16px; }
+  .items :global(.item-head) { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .items :global(.item-head > .name), .items :global(.item-head > .country) { flex: 1 1 auto; min-width: 0; }
+  .items :global(.item-head > .country) { display: block; }
+  .items :global(.item-head > .country label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .items :global(.item-head > .country select), .items :global(input.name) { width: 100%; font-weight: 600; }
+  .items :global(.fields) { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 20px; align-items: end; }
+  .items :global(.field) { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+  .items :global(.field label) { font-size: 15px; font-weight: 500; }
+  .items :global(.field small) { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .items :global(.field > select) { width: 100%; }
+  .items :global(.field input[type="number"]) { width: 100%; min-width: 0; }
+  .items :global(.field > .unit) { display: flex; }
+  .items :global(.item > .hint) { margin: 8px 0 0; font-size: 14px; }
+  .items :global(.empty) { color: var(--muted); font-size: 15px; padding: 12px 0; }
+  .calc :global(button.remove), .secondary { font: inherit; font-size: 15px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; min-height: 44px; padding: 8px 16px; cursor: pointer; flex: none; }
+  .calc :global(button.remove:hover), .secondary:hover { border-color: var(--ink); }
+  .add { font: inherit; font-weight: 600; font-size: 16px; color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; min-height: 44px; padding: 10px 20px; cursor: pointer; }
+  .add:disabled { opacity: 0.4; cursor: not-allowed; }
+  .calc :global(button:focus-visible), .calc :global(input:focus-visible), .calc :global(select:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .calc :global(.warn) { color: var(--ink); font-weight: 600; }
   .summary { position: sticky; top: 24px; }
   .summary h2 { font-size: 24px; margin: 0 0 16px; }
   .summary h3 { font-size: 17px; margin: 28px 0 8px; }
+  .included { margin-top: 16px; font-size: 14px; }
   .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
   .bars :global(.bar-head) { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-bottom: 6px; }
   .bars :global(.bar-value) { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -298,16 +262,17 @@ const payload = JSON.stringify({ locale, card, defaults, t, internal: internal &
   th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
   th:first-child { text-align: left; }
   thead th { color: var(--muted); font-weight: 600; }
-  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; }
   .notes ul { padding-left: 18px; margin: 0; color: var(--muted); font-size: 15px; }
   .notes li { margin-bottom: 8px; }
+  @media (prefers-reduced-motion: reduce) { .bars :global(.bar-fill) { transition: none; } }
   @media (max-width: 900px) {
-    .hero, .grid, .notes { grid-template-columns: minmax(0, 1fr); }
+    .hero, .grid { grid-template-columns: minmax(0, 1fr); }
     .summary { position: static; }
   }
   @media (max-width: 560px) {
     .kpis { grid-template-columns: minmax(0, 1fr); }
-    .countries { grid-template-columns: minmax(0, 1fr); }
-    input[type="number"] { width: 6.5em; }
+    .items :global(.fields) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    input[type="number"], .calc :global(input[type="number"]) { width: 6.5em; }
   }
 </style>
