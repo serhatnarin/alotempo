@@ -6,6 +6,7 @@ export interface AuthUser {
     email: string;
     locale: Locale;
     two_factor_enabled: boolean;
+    permissions: string[];
 }
 
 export interface SharedProps {

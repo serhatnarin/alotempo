@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Authorization\Permission;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -35,6 +36,9 @@ final class HandleInertiaRequests extends Middleware
                     'email' => $user->email,
                     'locale' => $user->locale,
                     'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
+                    // For showing or hiding controls only; the server checks
+                    // every action again.
+                    'permissions' => array_map(fn (Permission $p): string => $p->value, $user->permissions()),
                 ] : null,
             ],
             'status' => fn (): mixed => $request->session()->get('status'),

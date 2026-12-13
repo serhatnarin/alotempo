@@ -28,6 +28,28 @@ final class TranslationParityTest extends TestCase
         $this->assertSame([], $missing, 'Strings without a Turkish translation');
     }
 
+    public function test_every_server_string_has_a_turkish_translation(): void
+    {
+        /** @var array<string, string> $turkish */
+        $turkish = File::json(lang_path('tr.json'));
+        $missing = [];
+
+        foreach (File::allFiles(app_path()) as $file) {
+            preg_match_all("/\\b__\\('((?:[^'\\\\]|\\\\.)+)'/", $file->getContents(), $matches);
+            foreach ($matches[1] as $key) {
+                // Keys with a dot and no space are entries of lang/*/*.php files.
+                if (! str_contains($key, ' ') && str_contains($key, '.')) {
+                    continue;
+                }
+                if (! array_key_exists($key, $turkish)) {
+                    $missing[] = "{$key} ({$file->getRelativePathname()})";
+                }
+            }
+        }
+
+        $this->assertSame([], $missing, 'Server strings without a Turkish translation');
+    }
+
     public function test_every_server_message_file_has_a_turkish_counterpart(): void
     {
         foreach (['auth', 'passwords'] as $group) {

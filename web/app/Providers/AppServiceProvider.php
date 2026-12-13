@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Authorization\Permission;
 use App\Database\IamPostgresConnector;
 use App\Listeners\RecordAuthenticationEvents;
+use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 final class AppServiceProvider extends ServiceProvider
@@ -29,5 +32,10 @@ final class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::subscribe(RecordAuthenticationEvents::class);
+
+        // Every check names a permission; roles only group permissions.
+        foreach (Permission::cases() as $permission) {
+            Gate::define($permission->value, fn (User $user): bool => $user->hasPermission($permission));
+        }
     }
 }

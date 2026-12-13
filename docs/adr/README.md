@@ -41,3 +41,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0035](0035-tenant-user-sign-in.md) | Tenant user sign-in, mandatory two-factor authentication and the web front end | accepted |
 | [0036](0036-web-runtime-and-deployment.md) | Web runtime image, password-free database access and deployment | accepted |
 | [0037](0037-audit-log.md) | Append-only, tamper-evident tenant audit log | accepted |
+| [0038](0038-roles-and-permissions.md) | Tenant roles and permission-based authorisation | accepted |

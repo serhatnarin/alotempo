@@ -1,4 +1,6 @@
 {
+    "A call centre must keep at least one owner.": "Bir çağrı merkezinin en az bir sahibi olmalıdır.",
+    "Another owner must remove your owner role.": "Sahip rolünüzü başka bir sahip kaldırmalıdır.",
     "Authentication code": "Doğrulama kodu",
     "Back to sign in": "Girişe dön",
     "Choose a new password": "Yeni bir parola belirleyin",
@@ -15,6 +17,7 @@
     "I have stored my recovery codes": "Kurtarma kodlarımı sakladım",
     "Keep me signed in on this device": "Bu cihazda oturumum açık kalsın",
     "New password": "Yeni parola",
+    "Only an owner can grant or remove the owner role.": "Sahip rolünü yalnızca bir sahip verebilir veya kaldırabilir.",
     "Or enter this key manually:": "Ya da bu anahtarı elle girin:",
     "Password": "Parola",
     "Protect your account": "Hesabınızı koruyun",
@@ -40,5 +43,6 @@
     "Two-factor authentication must be set up first.": "Önce iki aşamalı doğrulamayı kurmanız gerekir.",
     "Use a recovery code": "Kurtarma kodu kullan",
     "Use an authentication code": "Doğrulama kodu kullan",
-    "Welcome, :name": "Hoş geldiniz, :name"
+    "Welcome, :name": "Hoş geldiniz, :name",
+    "You may not change roles.": "Rolleri değiştirme yetkiniz yok."
 }
