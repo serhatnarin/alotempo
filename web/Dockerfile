@@ -57,7 +57,15 @@ COPY docker/rds-ca/eu-central-1-bundle.pem /etc/ssl/rds/eu-central-1-bundle.pem
 WORKDIR /app
 COPY --from=vendor --chown=root:root /app /app
 COPY --from=assets --chown=root:root /build/public/build /app/public/build
-RUN chown -R alotempo:alotempo /app/storage /app/bootstrap/cache
+RUN mkdir -p /app/storage/framework/views /app/storage/framework/cache /app/storage/logs \
+    && chown -R alotempo:alotempo /app/storage /app/bootstrap/cache
+# The task's writable scratch volumes (workloads web.tf local.scratch_paths;
+# scripts/check-scratch-volumes.py keeps both lists equal). The root
+# filesystem is read-only at runtime, and Fargate creates each bind volume
+# as root 0755 unless the image declares the path here, in which case it
+# copies the directory with its owner and contents (ECS developer guide,
+# "Use bind mounts").
+VOLUME ["/app/bootstrap/cache", "/app/storage/framework/views", "/app/storage/framework/cache", "/app/storage/logs", "/tmp", "/data", "/config"]
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \

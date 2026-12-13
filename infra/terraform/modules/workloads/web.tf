@@ -12,6 +12,8 @@ locals {
   app_image = "${local.p["web/image-repository"]}@${data.aws_ecr_image.app.image_digest}"
 
   # Laravel writes its caches at start-up; the root filesystem stays read-only.
+  # Must equal the VOLUME list in web/Dockerfile (scripts/check-scratch-volumes.py):
+  # only declared paths keep the image owner (uid 10001) in a Fargate bind volume.
   scratch_paths = {
     bootstrap-cache = "/app/bootstrap/cache"
     views           = "/app/storage/framework/views"
