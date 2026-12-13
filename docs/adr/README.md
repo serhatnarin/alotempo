@@ -51,3 +51,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0045](0045-public-website-hosting.md) | Hosting and releasing the public alotempo.com website | accepted |
 | [0046](0046-server-log-retention.md) | Keep server logs for one year | accepted |
 | [0047](0047-operations-tasks.md) | Run administrative commands as audited one-off tasks | accepted |
+| [0048](0048-platform-administration-console.md) | Platform administration console signed in through IAM Identity Center | accepted |
