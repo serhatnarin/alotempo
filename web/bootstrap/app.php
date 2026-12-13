@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\IdentifyTenant;
 use App\Http\Middleware\SetLocale;
-use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,11 +22,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(AssignRequestId::class);
 
         // The tenant must be bound before anything loads the signed-in user,
-        // because users are only visible inside their tenant; the locale
-        // depends on both. Each prepend lands directly before Authenticate,
-        // giving IdentifyTenant, SetLocale, Authenticate.
-        $middleware->prependToPriorityList(before: Authenticate::class, prepend: IdentifyTenant::class);
-        $middleware->prependToPriorityList(before: Authenticate::class, prepend: SetLocale::class);
+        // resolves route models or checks permissions, because tenant rows
+        // are only visible inside their tenant; the locale depends on both.
+        // The priority list names the AuthenticatesRequests contract, so the
+        // anchor must be that contract: each prepend lands directly before
+        // it, giving IdentifyTenant, SetLocale, Authenticate, ...,
+        // SubstituteBindings, Authorize.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: IdentifyTenant::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SetLocale::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

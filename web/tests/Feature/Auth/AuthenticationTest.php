@@ -104,6 +104,18 @@ final class AuthenticationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('dashboard')->where('auth.user.email', 'agent@alpha.test'));
     }
 
+    public function test_a_signed_in_session_is_restored_inside_the_tenant_on_the_next_request(): void
+    {
+        // Regression: the tenant must be bound before the user is loaded
+        // from the session (middleware priority), or every later request
+        // looks signed out.
+        $this->post(self::ALPHA.'/login', ['email' => 'agent@alpha.test', 'password' => 'password'])->assertRedirect();
+        $this->app['auth']->forgetGuards();
+
+        $this->get(self::ALPHA.'/security/two-factor')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.email', 'agent@alpha.test'));
+    }
+
     public function test_password_reset_does_not_reveal_whether_an_account_exists(): void
     {
         Notification::fake();
