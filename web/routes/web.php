@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 use App\Authorization\Permission;
 use App\Http\Controllers\Auth\InvitationController;
+use App\Http\Controllers\Settings\CallingController;
+use App\Http\Controllers\Settings\CallQueuesController;
+use App\Http\Controllers\Settings\DialPrefixesController;
 use App\Http\Controllers\Settings\InvitationsController;
+use App\Http\Controllers\Settings\PhoneNumbersController;
 use App\Http\Controllers\Settings\UserRolesController;
 use App\Http\Controllers\Settings\UsersController;
 use App\Http\Controllers\Telephony\AgentStatusController;
@@ -46,6 +50,19 @@ Route::middleware([IdentifyTenant::class, SetLocale::class, HandleInertiaRequest
                 ->middleware('can:'.Permission::UsersManage->value)->name('settings.invitations.destroy');
             Route::put('/settings/users/{user}/roles', [UserRolesController::class, 'update'])
                 ->middleware('can:'.Permission::RolesAssign->value)->name('settings.users.roles');
+
+            Route::middleware(['can:'.Permission::RoutingManage->value])->group(function (): void {
+                Route::get('/settings/calling', [CallingController::class, 'index'])->name('settings.calling');
+                Route::middleware('throttle:60,1')->group(function (): void {
+                    Route::post('/settings/queues', [CallQueuesController::class, 'store'])->name('settings.queues.store');
+                    Route::put('/settings/queues/{queue}', [CallQueuesController::class, 'update'])->name('settings.queues.update');
+                    Route::delete('/settings/queues/{queue}', [CallQueuesController::class, 'destroy'])->name('settings.queues.destroy');
+                    Route::put('/settings/queues/{queue}/members', [CallQueuesController::class, 'members'])->name('settings.queues.members');
+                    Route::put('/settings/numbers/{number}', [PhoneNumbersController::class, 'update'])->name('settings.numbers.update');
+                    Route::post('/settings/dial-prefixes', [DialPrefixesController::class, 'store'])->name('settings.dial-prefixes.store');
+                    Route::delete('/settings/dial-prefixes/{prefix}', [DialPrefixesController::class, 'destroy'])->name('settings.dial-prefixes.destroy');
+                });
+            });
 
             Route::get('/desk', [DeskController::class, 'show'])
                 ->middleware('can:'.Permission::CallsHandle->value)->name('desk');

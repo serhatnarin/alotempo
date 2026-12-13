@@ -30,6 +30,11 @@ export default function AppLayout({ title, children }: { title: string; children
                                 {t('People')}
                             </Link>
                         )}
+                        {can('routing.manage') && (
+                            <Link href="/settings/calling" className="text-neutral-700 hover:text-neutral-950">
+                                {t('Calling')}
+                            </Link>
+                        )}
                     </nav>
                 </div>
                 <button type="button" onClick={() => router.post('/logout')} className="text-sm text-neutral-700 underline underline-offset-4">
