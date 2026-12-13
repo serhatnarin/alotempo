@@ -766,6 +766,30 @@ jobs:
           echo "::add-mask::$AWS_SESSION_TOKEN"
           export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 
+          # Report how the last release ended, with the failing action's
+          # summary and log tail, so a failure is diagnosed before any new
+          # release is handed over or approved.
+          read -r last_execution last_status < <(aws codepipeline list-pipeline-executions --pipeline-name "$pipeline" --max-items 1 \
+            --query 'pipelineExecutionSummaries[0].[pipelineExecutionId,status]' --output text)
+          echo "Last production release ${last_execution}: ${last_status}" | tee -a "$GITHUB_STEP_SUMMARY"
+          failed_execution="$(aws codepipeline list-pipeline-executions --pipeline-name "$pipeline" --max-items 5 \
+            --query "pipelineExecutionSummaries[?status=='Failed'] | [0].pipelineExecutionId" --output text)"
+          if [ -n "$failed_execution" ] && [ "$failed_execution" != "None" ]; then
+            echo "Most recent failed release among the last five: ${failed_execution}" | tee -a "$GITHUB_STEP_SUMMARY"
+            aws codepipeline list-action-executions --pipeline-name "$pipeline" --filter "pipelineExecutionId=${failed_execution}" \
+              --query "actionExecutionDetails[?status=='Failed'].[actionName, output.executionResult.externalExecutionSummary]" --output text \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            build_id="$(aws codepipeline list-action-executions --pipeline-name "$pipeline" --filter "pipelineExecutionId=${failed_execution}" \
+              --query "actionExecutionDetails[?status=='Failed'] | [0].output.executionResult.externalExecutionId" --output text)"
+            if [ -n "$build_id" ] && [ "$build_id" != "None" ]; then
+              read -r log_group log_stream < <(aws codebuild batch-get-builds --ids "$build_id" \
+                --query 'builds[0].logs.[groupName,streamName]' --output text)
+              echo "Last 80 lines of ${log_group}/${log_stream}:"
+              aws logs get-log-events --log-group-name "$log_group" --log-stream-name "$log_stream" --limit 80 \
+                --query 'events[].message' --output text | tr '\t' '\n'
+            fi
+          fi
+
           # Never hand over a release the release roles could not apply.
           python3 scripts/check-release-permissions.py "$account_id" production eu-central-1 | tee -a "$GITHUB_STEP_SUMMARY"
 
