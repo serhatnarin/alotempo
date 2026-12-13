@@ -28,9 +28,12 @@ export LD_LIBRARY_PATH="$prefix/lib"
 	&& make -j"$jobs" && make install)
 (cd "$src/spandsp" && ./bootstrap.sh && ./configure --prefix="$prefix" --with-pic \
 	&& make -j"$jobs" && make install)
+# Upstream's default optimisation level (-O2), as distribution packages
+# build it. --enable-optimization adds -O3 and more, under which GCC 14
+# (Debian trixie) reports out-of-bounds false positives that FreeSWITCH's
+# -Werror turns into build failures.
 (cd "$src/freeswitch" && cp "$modules" modules.conf && ./bootstrap.sh -j \
 	&& ./configure --prefix="$prefix" --disable-libvpx --disable-libyuv \
-		--enable-optimization \
 		LDFLAGS="-Wl,-rpath,$prefix/lib" \
 	&& make -j"$jobs" && make install)
 
