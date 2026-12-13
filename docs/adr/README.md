@@ -50,3 +50,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0044](0044-call-wrap-up-notes.md) | Call wrap-up notes | accepted |
 | [0045](0045-public-website-hosting.md) | Hosting and releasing the public alotempo.com website | accepted |
 | [0046](0046-server-log-retention.md) | Keep server logs for one year | accepted |
+| [0047](0047-operations-tasks.md) | Run administrative commands as audited one-off tasks | accepted |

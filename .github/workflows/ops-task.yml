@@ -1,0 +1,67 @@
+name: ops-task
+
+# Runs operations requests (ADR-0047): each JSON file added under
+# infra/ops/requests/staging/ is one allow-listed administrative command,
+# reviewed and signed like any commit, run once as a one-off task of the
+# staging web service. The request files are the record of what was run;
+# the application writes its own audit events. Requests never carry
+# personal data (e-mail addresses go through the application's screens).
+# A failed run is retried by re-running this workflow for the same push.
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/ops/requests/staging/*.json
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ops-task-staging
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run new staging operations requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Find and validate the requests added by this push
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::push has no previous commit"; exit 1; }
+          git diff --name-only --diff-filter=A "$BEFORE" "$GITHUB_SHA" -- 'infra/ops/requests/staging/*.json' > requests.txt
+          if [ ! -s requests.txt ]; then echo "No new requests (only changed or removed files)."; exit 0; fi
+          mapfile -t files < requests.txt
+          python3 infra/ops/request-to-command.py "${files[@]}" > commands.jsonl
+          paste -d ' ' requests.txt <(jq -r 'join(" ")' commands.jsonl) | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-ops-${{ github.run_id }}
+          aws-region: eu-central-1
+      - name: Run each request as a one-off web task on staging
+        run: |
+          set -euo pipefail
+          [ -s commands.jsonl ] || exit 0
+          account_id="$(aws s3 cp s3://alotempo-tfstate-135263545238-eu-central-1/organization/terraform.tfstate - | jq -r '.outputs.account_ids.value.staging')"
+          [[ "$account_id" =~ ^[0-9]{12}$ ]]
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-ops-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+          AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+          AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+          echo "::add-mask::${AWS_SECRET_ACCESS_KEY}"
+          echo "::add-mask::${AWS_SESSION_TOKEN}"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          while IFS= read -r command; do
+            mapfile -t args < <(jq -r '.[]' <<<"$command")
+            bash infra/ops/run-app-command.sh alotempo-staging "${args[@]}" < /dev/null | tee -a "$GITHUB_STEP_SUMMARY"
+          done < commands.jsonl

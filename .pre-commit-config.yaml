@@ -78,6 +78,12 @@ repos:
         pass_filenames: false
         always_run: true
 
+      - id: ops-requests
+        name: Operations requests are allow-listed and valid
+        entry: python3 infra/ops/request-to-command.py
+        language: system
+        files: ^infra/ops/requests/.*\.json$
+
       - id: scratch-volumes
         name: App image declares every task scratch volume
         entry: python3 scripts/check-scratch-volumes.py
