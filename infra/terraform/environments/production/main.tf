@@ -42,6 +42,9 @@ module "web" {
   app_url  = "https://app.alotempo.com"
   database = module.environment.database
   email    = module.email
+
+  # The first bootstrap (release 29c7255f, 13 Dec 2026) made the master a member of rds_iam (ADR-0049).
+  database_admin_sign_in = "iam"
 }
 
 # Production release pipeline (ADR-0023, ADR-0030): the only path by which
