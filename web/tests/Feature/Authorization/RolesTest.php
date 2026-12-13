@@ -68,6 +68,25 @@ final class RolesTest extends TestCase
         });
     }
 
+    public function test_a_users_permissions_grant_nothing_while_another_tenant_is_bound(): void
+    {
+        $owner = $this->tenants->run($this->alpha->id, function (): User {
+            $user = User::factory()->create();
+            $this->assign->sync($user, [Role::Owner], null);
+            $this->assertTrue($user->hasPermission(Permission::UsersManage));
+
+            return $user;
+        });
+
+        // Regression: the permission cache filled under Alpha must not
+        // authorise anything while Beta is the bound tenant.
+        $this->tenants->run($this->beta->id, function () use ($owner): void {
+            foreach (Permission::cases() as $permission) {
+                $this->assertTrue(Gate::forUser($owner)->denies($permission->value), $permission->value);
+            }
+        });
+    }
+
     public function test_role_changes_are_audited(): void
     {
         $this->tenants->run($this->alpha->id, function (): void {

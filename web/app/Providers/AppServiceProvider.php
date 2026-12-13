@@ -46,9 +46,13 @@ final class AppServiceProvider extends ServiceProvider
     {
         Event::subscribe(RecordAuthenticationEvents::class);
 
-        // Every check names a permission; roles only group permissions.
+        // Every check names a permission; roles only group permissions. A
+        // user is granted nothing outside their own tenant, even when a
+        // user object (and its cached permissions) outlives the request
+        // that loaded it.
         foreach (Permission::cases() as $permission) {
-            Gate::define($permission->value, fn (User $user): bool => $user->hasPermission($permission));
+            Gate::define($permission->value, fn (User $user): bool => $user->tenant_id === $this->app->make(TenantContext::class)->id()
+                && $user->hasPermission($permission));
         }
     }
 }

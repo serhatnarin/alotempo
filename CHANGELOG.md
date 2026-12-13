@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- Permission gates now grant nothing to a user outside their own tenant, even when a user object and its cached permissions outlive the request that loaded them (defence in depth behind tenant-scoped sign-in).
 - The tenant is now bound before a signed-in user is restored from the session, before route models are resolved and before permission checks (middleware priority anchor).
 
 ### Added
