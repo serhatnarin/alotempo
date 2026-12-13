@@ -34,12 +34,13 @@ return [
         'allowed_origins' => [config('app.url')],
         'timeout' => 60000,
     ],
-    'features' => [
-        Features::resetPasswords(),
+    'features' => array_values(array_filter([
+        // Off where outbound e-mail is not configured yet (FEATURE_PASSWORD_RESET=0).
+        (bool) env('FEATURE_PASSWORD_RESET', true) ? Features::resetPasswords() : null,
         Features::updatePasswords(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
         ]),
-    ],
+    ])),
 ];

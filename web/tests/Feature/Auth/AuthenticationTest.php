@@ -53,6 +53,11 @@ final class AuthenticationTest extends TestCase
             ->where('translations.Sign in', 'Giriş yap'));
     }
 
+    public function test_the_sign_in_page_offers_password_reset_only_when_enabled(): void
+    {
+        $this->get(self::ALPHA.'/login')->assertInertia(fn (Assert $page) => $page->where('canResetPassword', true));
+    }
+
     public function test_an_unknown_host_has_no_sign_in_page(): void
     {
         $this->get('http://nobody.alotempo.test/login')->assertNotFound();
