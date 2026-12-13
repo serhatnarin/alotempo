@@ -106,7 +106,7 @@ jobs:
   site-deploy:
     name: Publish the public website to alotempo.com (ADR-0045)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     needs: [site, hooks, secrets-history]
     if: github.ref == 'refs/heads/main'
     concurrency:
@@ -153,16 +153,19 @@ jobs:
       - name: Smoke test the live site
         run: |
           set -euo pipefail
+          # Public DNS over HTTPS, not the runner's resolver: a first deploy creates the apex record, and a
+          # resolver that already cached "no such name" keeps answering that for the zone's negative TTL.
+          probe() { curl --doh-url https://cloudflare-dns.com/dns-query "$@"; }
           for path in /en/cost-calculator/ /tr/cost-calculator/; do
-            for attempt in 1 2 3 4 5 6; do
-              if curl -fsS -o /dev/null -D headers.txt "https://alotempo.com${path}"; then break; fi
-              [ "$attempt" -eq 6 ] && { echo "::error::https://alotempo.com${path} is not reachable"; exit 1; }
+            for attempt in $(seq 1 30); do
+              if probe -fsS -o /dev/null -D headers.txt "https://alotempo.com${path}"; then break; fi
+              [ "$attempt" -eq 30 ] && { echo "::error::https://alotempo.com${path} is not reachable after 10 minutes"; exit 1; }
               sleep 20
             done
             grep -qi '^content-security-policy:' headers.txt || { echo "::error::${path} has no Content-Security-Policy"; exit 1; }
             grep -qi '^strict-transport-security:' headers.txt || { echo "::error::${path} has no HSTS header"; exit 1; }
           done
-          code="$(curl -sS -o /dev/null -w '%{http_code}' https://alotempo.com/internal/en/cost-model/)"
+          code="$(probe -sS -o /dev/null -w '%{http_code}' https://alotempo.com/internal/en/cost-model/)"
           [ "$code" = "404" ] || { echo "::error::internal cost model answered $code, expected 404"; exit 1; }
 
   web:
