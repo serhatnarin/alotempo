@@ -41,6 +41,8 @@ Each release review re-checks every `live` claim and promotes `decided` claims t
 
 Secrets or credentials; account, resource or role identifiers; internal hostnames; tenant names or data; personal data; call content; customer names without written approval; scanner exceptions or any detail that helps an attacker. Rulebook 03 (security) and 04 (privacy) override marketing.
 
+Infrastructure and service suppliers (cloud, carriers, voice and AI vendors, messaging and network providers) are SellTickets Ltd commercial secrets (owner, 2026-12-12): a publishable claim describes what alotempo does ("hosted in the EU across two data centres", "industry security benchmarks"), never who supplies it, and never names a hosting region that identifies the supplier. Notes may cite internal evidence (ADRs) that names suppliers; the published wording must not. The public site build enforces this (`site/scripts/assert-public-build.mjs`). The legally required sub-processor list (rulebook 04) is shared with tenants under the DPA, not on marketing pages.
+
 ## Site direction · Site yönü
 
 - Original, premium design in an Apple-like spirit: restraint, large confident type, one idea per screen, generous white space, product-first visuals, short sentences. Not a recreation of apple.com or of any competitor.

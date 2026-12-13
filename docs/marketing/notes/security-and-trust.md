@@ -17,7 +17,7 @@ TR: İki yıl saklanan, değiştirilemez denetim kaydı
 ### Continuous threat detection and security posture checks
 TR: Sürekli tehdit tespiti ve güvenlik duruşu denetimi
 - Status: live
-- Why it matters: managed threat detection, malware scanning and runtime monitoring watch every environment; every account is continuously checked against the CIS and AWS Foundational Security Best Practices benchmarks, with findings in one place.
+- Why it matters: managed threat detection, malware scanning and runtime monitoring watch every environment; every account is continuously checked against the CIS benchmarks and the cloud platform's foundational security best practices, with findings in one place.
 - Evidence: ADR-0026
 - Since: 2026-12-12
 
