@@ -2,15 +2,17 @@
 # Runs an edge node as ECS does (host network, read-only root, tmpfs run
 # directories, unprivileged users): rtpengine plus two Kamailio nodes that
 # replicate registrations to each other, a stand-in media node played by the
-# tests, and throwaway secrets. Then checks that no secret reached a log.
-# Usage: media/tests/run-tests.sh <kamailio-image> <rtpengine-image>
+# tests, and throwaway secrets; then a FreeSWITCH media node with the tests
+# playing the edge and call control. Checks that no secret reached a log.
+# Usage: media/tests/run-tests.sh <kamailio-image> <rtpengine-image> <freeswitch-image>
 set -eu
 
 kamailio_image=$1
 rtpengine_image=$2
+freeswitch_image=$3
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
-containers="edge-rtpengine edge-kamailio-a edge-kamailio-b"
+containers="edge-rtpengine edge-kamailio-a edge-kamailio-b media-freeswitch"
 trap 'docker rm -f $containers >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 
 openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=edge.test -days 1 \
@@ -18,6 +20,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -subj /CN=edge.test -days 1 \
 secret=$(openssl rand -hex 32)
 previous=$(openssl rand -hex 32)
 mask=$(openssl rand -hex 32)
+event_socket_password=$(openssl rand -hex 24)
 domain=sip.ci.alotempo.test
 public_ip=203.0.113.10
 
@@ -59,9 +62,29 @@ for suite in test_edge.py test_call_path.py test_rtpengine.py; do
 	"$work/venv/bin/python" "$here/$suite" || status=1
 done
 
+# Media node: the edge stand-in above used 127.0.0.3, FreeSWITCH takes it now.
+docker run -d --name media-freeswitch --network host --read-only \
+	--tmpfs /run/freeswitch:uid=10003,mode=0700 \
+	--tmpfs /var/lib/freeswitch/recordings:uid=10003,mode=0700 \
+	-e PRIVATE_IP=127.0.0.3 -e EDGE_CIDRS=127.0.0.1/32,127.0.0.2/32 \
+	-e CALL_CONTROL_CIDRS=127.0.0.1/32 -e CALL_CONTROL_ADDRESS=127.0.0.1:8084 \
+	-e EVENT_SOCKET_PASSWORD="$event_socket_password" -e FREESWITCH_LOG_LEVEL=info \
+	"$freeswitch_image" >/dev/null
+healthy=no
+for _ in $(seq 1 60); do
+	if [ "$(docker inspect -f '{{.State.Health.Status}}' media-freeswitch)" = healthy ]; then healthy=yes; break; fi
+	sleep 2
+done
+if [ "$healthy" = yes ]; then
+	FREESWITCH_LOGS="docker logs media-freeswitch" "$work/venv/bin/python" "$here/test_media_node.py" || status=1
+else
+	echo "FreeSWITCH did not become healthy." >&2
+	status=1
+fi
+
 for c in $containers; do
 	docker logs "$c" > "$work/$c.log" 2>&1
-	if grep -q -e "$secret" -e "$previous" -e "$mask" "$work/$c.log"; then
+	if grep -q -e "$secret" -e "$previous" -e "$mask" -e "$event_socket_password" "$work/$c.log"; then
 		echo "A secret appeared in the $c log." >&2
 		status=1
 	fi

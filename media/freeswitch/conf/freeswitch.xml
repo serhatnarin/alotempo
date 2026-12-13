@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+  alotempo media node (ADR-0041). FreeSWITCH is a media engine driven by
+  call control over the event socket (ADR-0007): every call that arrives
+  from an edge node is handed to call control, which decides what to play,
+  bridge, record or mix. No routing, users or directory live here.
+  Runtime values (addresses, ACLs, the event-socket password) are rendered
+  by the entrypoint into /run/freeswitch/vars.xml after validation.
+-->
+<document type="freeswitch/xml">
+  <X-PRE-PROCESS cmd="include" data="/run/freeswitch/vars.xml"/>
+
+  <section name="configuration" description="Module configuration">
+    <X-PRE-PROCESS cmd="include" data="autoload_configs/*.xml"/>
+    <!-- Network lists (rendered): edges may send SIP, call control may use
+         the event socket. -->
+    <X-PRE-PROCESS cmd="include" data="/run/freeswitch/acl.conf.xml"/>
+  </section>
+
+  <section name="dialplan" description="Hand every call to call control">
+    <X-PRE-PROCESS cmd="include" data="dialplan/*.xml"/>
+  </section>
+</document>

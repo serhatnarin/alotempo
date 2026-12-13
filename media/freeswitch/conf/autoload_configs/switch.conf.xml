@@ -1,0 +1,14 @@
+<configuration name="switch.conf" description="Core configuration">
+  <settings>
+    <param name="colorize-console" value="false"/>
+    <param name="loglevel" value="$${console_loglevel}"/>
+    <param name="max-sessions" value="$${max_sessions}"/>
+    <param name="sessions-per-second" value="$${sessions_per_second}"/>
+    <param name="rtp-start-port" value="16384"/>
+    <param name="rtp-end-port" value="32767"/>
+    <param name="core-db-name" value="/run/freeswitch/db/core.db"/>
+    <param name="dump-cores" value="no"/>
+    <param name="rtp-enable-zrtp" value="false"/>
+    <param name="min-idle-cpu" value="20"/>
+  </settings>
+</configuration>

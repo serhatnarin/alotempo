@@ -1,0 +1,15 @@
+<!--
+  Every call from an edge node goes to call control over an outbound event
+  socket. Call control owns the call from then on; if it cannot be reached
+  the caller hears a clean failure instead of silence.
+-->
+<context name="edge">
+  <extension name="call-control">
+    <condition field="destination_number" expression="^.+$">
+      <action application="set" data="hangup_after_bridge=true"/>
+      <action application="set" data="continue_on_fail=true"/>
+      <action application="socket" data="$${call_control_address} async full"/>
+      <action application="respond" data="503 Service Unavailable"/>
+    </condition>
+  </extension>
+</context>
