@@ -1,7 +1,7 @@
 ---
-status: accepted (addresses and custom domains); proposed (domain and e-mail resale vendors)
+status: accepted
 date: 2026-12-13
-deciders: Serhat Narin (owner, 13 Dec 2026 21:18Z); Claude (delegated engineering authority)
+deciders: Serhat Narin (owner, 13 Dec 2026 21:18Z and 21:21Z); Claude (delegated engineering authority)
 ---
 
 # ADR-0050: Tenant web addresses, own domains, and domain and e-mail resale
@@ -29,23 +29,24 @@ The decision card of 13 Dec 12:18Z offered a paid certificate add-on for nested 
 - Every step is audited in the tenant's audit log. Custom hostnames are tenant-scoped rows under forced RLS.
 - The platform subdomain always stays available as a fallback and for support.
 
-### 3. Domain resale (proposed: vendor is an owner choice)
+### 3. Domain resale through Cloudflare (accepted, owner 21:21Z)
 
-- Cloudflare Registrar registers domains only into the account that pays for them, so it cannot sell domains to tenants. Resale needs a registrar reseller API (candidates: OpenSRS, Openprovider, ResellerClub, Namecheap, or whichever registrar SellTickets already uses for selltickets.net).
-- The tenant is the registrant of its domain (contact data it enters, consent to the registry terms). SellTickets pays the registrar and invoices the tenant through the ledger and Zoho Books.
-- A purchased domain gets its DNS set up automatically for the platform address and, if ordered, for e-mail.
-- `.tr` domains are sold only by Turkish-accredited registrars (TRABIS). They need a separate vendor or are left out at first.
-- Prices follow the cost-plus-10 % rule unless the owner sets otherwise.
+- Domains are bought through the Cloudflare Registrar API (beta since April 2026): real-time availability and price check, then registration. Registrations are billable and non-refundable, so the shop always re-checks price and availability immediately before buying and needs the tenant's explicit order confirmation.
+- Domains are registered in the SellTickets Cloudflare account that hosts alotempo (open item 10 recommends a dedicated account), with the tenant's own contact details passed as the registrant. SellTickets pays Cloudflare and invoices the tenant through the ledger and Zoho Books, at the price the owner sets (default cost plus 10 %, ADR-0033).
+- The API does not yet do renewals, transfers or contact updates. Until it does, domains renew through Cloudflare auto-renew, alotempo tracks expiry and bills renewals ahead of time, and transfers out are handled by platform staff on request (with an audited runbook).
+- Only the extensions the API supports are offered; the shop lists what the API returns. `.tr` is not sold (Turkish-accredited registrars only).
+- Risk noted: Cloudflare's registration terms on reselling to third parties have not been confirmed in writing; the owner accepted the commercial risk. A purchased domain gets its DNS set up automatically for the platform address and, if ordered, for e-mail.
 
-### 4. E-mail accounts: Google Workspace (proposed: billing model needs owner and legal check)
+### 4. E-mail accounts: Google Workspace at cost (accepted, owner 21:21Z)
 
-- Until SellTickets is a Google partner, it cannot use the Workspace Reseller API. In that phase, the tenant gets its own Workspace organisation on its own domain. alotempo guides the sign-up step by step and automates the DNS records (verification TXT, MX, SPF, DKIM, DMARC) on domains we host. The open question is who is Google's billed customer: the tenant directly, or SellTickets on the tenant's behalf at cost. This needs the owner's decision and a check of Google's terms.
-- After partner status, provisioning and billing move to the Reseller API, without changing what the tenant sees.
+- Until SellTickets is a Google partner, SellTickets pays Google for each tenant's Workspace subscription and re-invoices the tenant at cost. The owner knows and accepts the risk (Google's terms, liability, account ownership).
+- Each tenant still gets its own Workspace organisation on its own domain; alotempo guides the sign-up step by step and automates the DNS records (verification TXT, MX, SPF, DKIM, DMARC) on domains we host. Seat counts are recorded per tenant so the invoice matches Google's bill.
+- After partner status, provisioning and billing move to the Workspace Reseller API, without changing what the tenant sees.
 - We never hold tenants' mailbox passwords and never read their mail.
 
 ## Consequences
 
 - Tenant creation (console, ops request) validates slugs against the rules above.
 - New modules: custom domains (M1, needed for a branded Omnipulse address only if Omnipulse asks), domain shop and e-mail (M2), each behind a per-tenant feature flag.
-- Sub-processor list gains the registrar vendor and, while we bill Workspace, Google.
-- Open items 14 and 15 track the two owner choices.
+- Sub-processor list gains Cloudflare Registrar and Google (Workspace).
+- Open items 14 and 15 are decided (Cloudflare; SellTickets pays and bills at cost).

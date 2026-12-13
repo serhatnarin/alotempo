@@ -31,7 +31,7 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 - **AI voice pilot started early.** Outbound AI agents run on ElevenLabs through the Telnyx number: Elif (Turkish, dental tourism), Alina (Russian) and Layla (Glambils fashion, Turkish/English/Arabic). Calls work end to end; dates, silence handling and tone were tuned from real calls. Long-term design: ADR-0031 (EU environment, our own "brain"); Enterprise quote e-mail is ready to send now that the website is live.
 - **Second tenant candidate.** Glambils (Dubai) could become tenant #2. A UAE caller number needs du or e& plus TDRA telemarketing approval; no self-serve option exists.
 - **Russia route parked** (licensing and sanctions questions).
-- **Tenant addresses decided (13 Dec, ADR-0050).** Every call centre gets `<slug>.alotempo.com`. Tenants can connect their own domain with a guided, checked setup, and later buy domains and Google Workspace e-mail through us (at cost until SellTickets becomes a Google partner).
+- **Tenant addresses decided (13 Dec, ADR-0050).** Every call centre gets `<slug>.alotempo.com`. Tenants can connect their own domain with a guided, checked setup, and later buy domains (through Cloudflare) and Google Workspace e-mail through us; SellTickets pays and bills Workspace at cost until it becomes a Google partner.
 - **Database sign-in.** PostgreSQL 16+ role rules forced the master onto IAM sign-in (ADR-0049).
 
 ## Next (in order)
@@ -52,4 +52,3 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 - Telnyx Turkish route fix (ticket) or DIDWW / Turkish entity choice.
 - Data Processing Agreement with Omnipulse.
 - ElevenLabs Enterprise quote e-mail (ready to send).
-- Registrar for domain sales, and how Google Workspace is billed before partner status (open items 14 and 15).
