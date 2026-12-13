@@ -789,6 +789,11 @@ jobs:
               echo "Last 80 lines of ${log_group}/${log_stream}:"
               aws logs get-log-events --log-group-name "$log_group" --log-stream-name "$log_stream" --limit 80 \
                 --query 'events[].message' --output text | tr '\t' '\n'
+              # Terraform's error and warning blocks (lines framed with │),
+              # wherever they are in the log.
+              echo "Terraform diagnostics in ${log_group}/${log_stream}:"
+              aws logs filter-log-events --log-group-name "$log_group" --log-stream-names "$log_stream" \
+                --filter-pattern '"│"' --no-paginate --limit 200 --query 'events[].message' --output text | tr '\t' '\n'
             fi
           fi
 
