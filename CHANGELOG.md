@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Fixed
+- Production releases of the workloads stack no longer fail at the plan step: the release roles (and the permission contract checked before every hand-off) now allow `ecr:DescribeRepositories` on the app repository, which the image lookup needs after `DescribeImages`. The CI hand-off now reports how the last production release ended and, for a failed one, the failing action, its log tail and Terraform's diagnostics.
 - Releases no longer fail at the database step after a database's first release (ADR-0049): creating the IAM-only database roles irrevocably makes the RDS master an `rds_iam` member, after which RDS refuses its password. The master now signs in with IAM tokens once bootstrapped (per-environment `database_admin_sign_in`), the master password no longer reaches the migration task, and the bootstrap leaves no inheriting membership of the master in the owner role.
 - Call control no longer reports a closed connection when FreeSWITCH replied to a command just before hanging up; the reply now wins (flaky unit test, 10 failures in 300 runs before, none in 2,000 after).
 - Media node logs no longer show phone numbers in channel names: FreeSWITCH writes a leading `+` as `%2B`, which the digit filter missed; the user part of every channel name is now redacted too. Found by the new end-to-end call tests, which fail on any test number in any call server log.
