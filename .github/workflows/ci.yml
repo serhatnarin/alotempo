@@ -204,7 +204,16 @@ jobs:
   media-edge:
     name: Call server images (Kamailio, rtpengine, FreeSWITCH) and call-path tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:18.7-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: ci-only-superuser
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -214,8 +223,27 @@ jobs:
           docker build --tag alotempo-kamailio-test media/kamailio
           docker build --tag alotempo-rtpengine-test media/rtpengine
           docker build --tag alotempo-freeswitch-test media/freeswitch
-      - name: Call server tests (edge node, media node; no secrets or phone numbers in logs)
-        run: media/tests/run-tests.sh alotempo-kamailio-test alotempo-rtpengine-test alotempo-freeswitch-test
+          docker build --target runtime --tag alotempo-call-control call-control
+      - name: Create the database roles and migrate the schema for the end-to-end call tests
+        env:
+          PGPASSWORD: ci-only-superuser
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 \
+            -v owner_password=ci-only-owner -v app_password=ci-only-app -v call_control_password=ci-only-call-control \
+            -f web/database/roles/local-and-ci.sql
+          docker build --target test --tag alotempo-web-test web
+          docker run --rm --network host \
+            -e APP_KEY="base64:$(openssl rand -base64 32)" -e DB_HOST=127.0.0.1 -e DB_DATABASE=alotempo_test \
+            -e DB_OWNER_PASSWORD=ci-only-owner \
+            alotempo-web-test php artisan migrate --database=pgsql_owner --force --no-interaction
+      - name: Call server tests (edge node, media node, end-to-end calls; no secrets or phone numbers in logs)
+        env:
+          E2E_DATABASE: alotempo_test
+          E2E_OWNER_PASSWORD: ci-only-owner
+          E2E_CALL_CONTROL_PASSWORD: ci-only-call-control
+        run: >-
+          media/tests/run-tests.sh alotempo-kamailio-test alotempo-rtpengine-test alotempo-freeswitch-test
+          alotempo-call-control
 
   terraform-organization:
     name: Terraform plan and apply (organization)
