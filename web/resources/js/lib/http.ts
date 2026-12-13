@@ -8,9 +8,15 @@ function xsrfToken(): string {
     return match === undefined ? '' : decodeURIComponent(match.slice('XSRF-TOKEN='.length));
 }
 
-export async function sendJson(method: 'GET' | 'POST' | 'DELETE', url: string, body?: Record<string, string>): Promise<Response> {
+export async function sendJson(
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    url: string,
+    body?: Record<string, string>,
+    options: { keepalive?: boolean } = {},
+): Promise<Response> {
     return fetch(url, {
         method,
+        keepalive: options.keepalive ?? false,
         credentials: 'same-origin',
         headers: {
             Accept: 'application/json',

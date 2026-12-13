@@ -11,8 +11,15 @@ TR: Her yerden, ofis kalitesinde görüşme
 TR: Kurulum yok: temsilci masaüstü tarayıcıda çalışır
 - Status: decided
 - Why it matters: onboarding a remote agent takes minutes, with no IT visit and nothing to patch on personal devices; no tenant data is stored on the device beyond the browser session.
-- Evidence: rulebook 05, rulebook 04, ADR-0009
+- Evidence: rulebook 05, rulebook 04, ADR-0009; agent desk page with browser calling built 2026-12-13 (not yet deployed)
 - Since: 2026-12-12
+
+### Callers never ring a headset nobody can hear
+TR: Arayanlar, kimsenin duyamayacağı bir kulaklığa asla bağlanmaz
+- Status: decided
+- Why it matters: an agent can only be marked available while their browser phone is connected; if the connection drops or the agent closes the desk, they go offline automatically and calls go to the next agent instead of ringing out.
+- Evidence: ADR-0042, agent desk tests (web/tests/Feature/Telephony/DeskTest.php)
+- Since: 2026-12-13
 
 ### We never watch your agents
 TR: Temsilcilerinizi asla izlemeyiz

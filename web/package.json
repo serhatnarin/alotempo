@@ -13,6 +13,7 @@
     "dependencies": {
         "@inertiajs/react": "3.11.0",
         "@inertiajs/vite": "3.11.0",
+        "jssip": "3.14.2",
         "react": "19.3.1",
         "react-dom": "19.3.1"
     },

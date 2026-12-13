@@ -8,6 +8,7 @@ use App\Http\Controllers\Settings\InvitationsController;
 use App\Http\Controllers\Settings\UserRolesController;
 use App\Http\Controllers\Settings\UsersController;
 use App\Http\Controllers\Telephony\AgentStatusController;
+use App\Http\Controllers\Telephony\DeskController;
 use App\Http\Controllers\Telephony\SipCredentialsController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IdentifyTenant;
@@ -46,6 +47,8 @@ Route::middleware([IdentifyTenant::class, SetLocale::class, HandleInertiaRequest
             Route::put('/settings/users/{user}/roles', [UserRolesController::class, 'update'])
                 ->middleware('can:'.Permission::RolesAssign->value)->name('settings.users.roles');
 
+            Route::get('/desk', [DeskController::class, 'show'])
+                ->middleware('can:'.Permission::CallsHandle->value)->name('desk');
             Route::post('/telephony/sip-credentials', [SipCredentialsController::class, 'store'])
                 ->middleware(['can:'.Permission::CallsHandle->value, 'throttle:30,1'])->name('telephony.sip-credentials');
             Route::put('/telephony/agent-status', [AgentStatusController::class, 'update'])
