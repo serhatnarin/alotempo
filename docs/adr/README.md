@@ -44,3 +44,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0038](0038-roles-and-permissions.md) | Tenant roles and permission-based authorisation | accepted |
 | [0039](0039-user-invitations.md) | People management and e-mail invitations | accepted |
 | [0040](0040-outbound-email.md) | Outbound platform e-mail through Amazon SES | accepted |
+| [0041](0041-media-plane-deployment.md) | Media plane deployment (Kamailio, rtpengine, FreeSWITCH) | accepted |
