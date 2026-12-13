@@ -229,15 +229,27 @@ func (c *Conn) command(ctx context.Context, text string) (Message, error) {
 	}
 	select {
 	case reply := <-c.replies:
-		if r := reply.Headers.Get("Reply-Text"); strings.HasPrefix(r, "-ERR") {
-			return reply, fmt.Errorf("esl: %s: %s", strings.Fields(text)[0], r)
-		}
-		return reply, nil
+		return checkReply(text, reply)
 	case <-c.done:
-		return Message{}, ErrClosed
+		// The reader hands over a reply before it closes done, so a reply
+		// that arrived just before the socket closed wins over ErrClosed
+		// (select picks at random when both are ready).
+		select {
+		case reply := <-c.replies:
+			return checkReply(text, reply)
+		default:
+			return Message{}, ErrClosed
+		}
 	case <-ctx.Done():
 		return Message{}, ctx.Err()
 	}
+}
+
+func checkReply(text string, reply Message) (Message, error) {
+	if r := reply.Headers.Get("Reply-Text"); strings.HasPrefix(r, "-ERR") {
+		return reply, fmt.Errorf("esl: %s: %s", strings.Fields(text)[0], r)
+	}
+	return reply, nil
 }
 
 // Execute runs a dialplan application on the channel and waits until it
