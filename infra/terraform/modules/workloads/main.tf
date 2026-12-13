@@ -35,6 +35,7 @@ data "aws_ssm_parameter" "platform" {
     "service-connect/namespace-arn",
     "mail/from-address",
     "mail/configuration-set",
+    "console/settings",
   ])
   name = "${local.platform}/${each.key}"
 }
@@ -42,4 +43,5 @@ data "aws_ssm_parameter" "platform" {
 locals {
   p              = { for k, v in data.aws_ssm_parameter.platform : k => nonsensitive(v.value) }
   app_subnet_ids = split(",", local.p["app-subnet-ids"])
+  console        = jsondecode(local.p["console/settings"])
 }

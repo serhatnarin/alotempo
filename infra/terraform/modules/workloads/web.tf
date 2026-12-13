@@ -40,6 +40,11 @@ locals {
     { name = "MAIL_FROM_ADDRESS", value = local.p["mail/from-address"] },
     { name = "MAIL_FROM_NAME", value = "alotempo" },
     { name = "SES_CONFIGURATION_SET", value = local.p["mail/configuration-set"] },
+    # Platform console (ADR-0048); empty values keep it off.
+    { name = "PLATFORM_ADMIN_HOST", value = local.console.host },
+    { name = "PLATFORM_SAML_IDP_ENTITY_ID", value = local.console.idp_entity_id },
+    { name = "PLATFORM_SAML_IDP_SSO_URL", value = local.console.idp_sso_url },
+    { name = "PLATFORM_SAML_IDP_CERTIFICATE", value = local.console.idp_certificate_body },
   ]
 
   common_container = {

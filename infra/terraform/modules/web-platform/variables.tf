@@ -54,3 +54,30 @@ variable "guardduty_agent_registries" {
     error_message = "Each registry is a 12-digit AWS account ID."
   }
 }
+
+variable "platform_console" {
+  description = <<-EOT
+    Platform administration console (ADR-0048): its host and the IAM Identity
+    Center SAML application's issuer, sign-in URL and signing certificate body
+    (public values, see docs/runbooks/platform-console-identity.md). Leave
+    unset until the Identity Center application exists: the console then
+    answers 404 everywhere.
+  EOT
+  type = object({
+    host                 = string
+    idp_entity_id        = string
+    idp_sso_url          = string
+    idp_certificate_body = string
+  })
+  default = null
+
+  validation {
+    condition = var.platform_console == null ? true : (
+      can(regex("^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$", var.platform_console.host))
+      && startswith(var.platform_console.idp_entity_id, "https://")
+      && startswith(var.platform_console.idp_sso_url, "https://")
+      && can(regex("^[A-Za-z0-9+/=]{100,}$", var.platform_console.idp_certificate_body))
+    )
+    error_message = "platform_console needs a host name, https issuer and sign-in URLs and the certificate's base64 body without PEM armour."
+  }
+}

@@ -496,6 +496,19 @@
         "plan",
         "apply"
       ],
+      "why": "platform console settings",
+      "actions": [
+        "ssm:GetParameter"
+      ],
+      "resources": [
+        "arn:aws:ssm:${region}:${account}:parameter/alotempo/${env}/platform/console/settings"
+      ]
+    },
+    {
+      "roles": [
+        "plan",
+        "apply"
+      ],
       "why": "mail platform facts",
       "actions": [
         "ssm:GetParameter"

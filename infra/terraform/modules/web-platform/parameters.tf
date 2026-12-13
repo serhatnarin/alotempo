@@ -18,6 +18,15 @@ locals {
     "service-connect/namespace-arn" = aws_service_discovery_http_namespace.this.arn
     "mail/from-address"             = var.email.from_address
     "mail/configuration-set"        = var.email.configuration_set_name
+    # One JSON document so the workloads stack can read it before the
+    # console is configured (SSM refuses empty values); empty strings keep
+    # the console switched off.
+    "console/settings" = jsonencode(var.platform_console != null ? var.platform_console : {
+      host                 = ""
+      idp_entity_id        = ""
+      idp_sso_url          = ""
+      idp_certificate_body = ""
+    })
   }
 }
 
