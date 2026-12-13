@@ -8,6 +8,7 @@ use App\Authorization\Permission;
 use App\Database\IamPostgresConnector;
 use App\Listeners\RecordAuthenticationEvents;
 use App\Models\User;
+use App\Telephony\SipCredentials;
 use App\Tenancy\TenantContext;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\Facades\Event;
@@ -27,6 +28,18 @@ final class AppServiceProvider extends ServiceProvider
         // Every pgsql connection goes through the connector that can sign
         // in with an IAM token (ADR-0036).
         $this->app->bind('db.connector.pgsql', IamPostgresConnector::class);
+
+        $this->app->singleton(SipCredentials::class, fn ($app): SipCredentials => new SipCredentials(
+            secret: self::optionalString($app['config']->get('telephony.sip.secret')),
+            domain: self::optionalString($app['config']->get('telephony.sip.domain')),
+            websocketUrl: self::optionalString($app['config']->get('telephony.sip.websocket_url')),
+            lifetimeSeconds: (int) $app['config']->get('telephony.sip.lifetime_seconds'),
+        ));
+    }
+
+    private static function optionalString(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     public function boot(): void

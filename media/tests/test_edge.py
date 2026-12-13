@@ -117,6 +117,14 @@ async def register(user: str, username: str, password: str, to_user: str | None 
 
 
 class EdgeTest(unittest.TestCase):
+    def test_credential_signature_matches_the_web_app_test_vector(self) -> None:
+        # Same vector as web/tests/Feature/Telephony/SipCredentialsTest.php.
+        username = "1797200000:0194a3b2-7c1d-7e00-8000-000000000001"
+        signing_material = b"alotempo-test-vector-secret-0123456789"
+        expected_signature = "gqu2vyMBGdjX5qaX4rd5Xi042NHp5SZf+mEZ7hEHYmM="
+        digest = hmac.new(signing_material, username.encode(), hashlib.sha256).digest()
+        self.assertEqual(base64.b64encode(digest).decode(), expected_signature)
+
     def test_health_and_metrics(self) -> None:
         self.assertEqual(http_get("/health"), (200, "ok\n"))
         status, body = http_get("/metrics")
