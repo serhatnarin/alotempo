@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\DatabaseManager;
+use RuntimeException;
 
 /**
  * Creates the schema-owner, application and call-control roles in a
@@ -37,16 +38,29 @@ final class BootstrapDatabaseRolesCommand extends Command
             // Serialise concurrent runs; released at commit.
             $db->statement("SELECT pg_advisory_xact_lock(hashtext('alotempo:bootstrap-roles'))");
 
+            // New roles get the PostgreSQL defaults (no superuser, no role or
+            // database creation, no row-level-security bypass). Existing
+            // roles are not altered on those attributes: since PostgreSQL 16
+            // only a superuser may even restate SUPERUSER or BYPASSRLS, and
+            // the RDS master is not one. Instead every run verifies them and
+            // refuses to continue if any role could escape isolation.
             foreach ([$owner, $app, $callControl] as $role) {
                 $exists = $db->scalar('SELECT 1 FROM pg_roles WHERE rolname = ?', [$role]);
                 if ($exists === null) {
-                    $db->statement("CREATE ROLE {$role} LOGIN");
+                    $db->statement("CREATE ROLE {$role} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS");
+                } else {
+                    $db->statement("ALTER ROLE {$role} LOGIN");
+                }
+
+                $privileged = $db->scalar(
+                    'SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls FROM pg_roles WHERE rolname = ?',
+                    [$role],
+                );
+                if ($privileged !== false) {
+                    throw new RuntimeException("Database role {$role} has a privileged attribute; it must have none.");
                 }
             }
 
-            $db->statement("ALTER ROLE {$owner} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS");
-            $db->statement("ALTER ROLE {$app} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS");
-            $db->statement("ALTER ROLE {$callControl} LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB NOBYPASSRLS");
             if ($iam) {
                 $db->statement("GRANT rds_iam TO {$owner}, {$app}, {$callControl}");
             }
