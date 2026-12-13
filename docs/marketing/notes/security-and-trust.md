@@ -62,3 +62,10 @@ TR: Dahili ücret dolandırıcılığı ve harcama koruması
 - Why it matters: per-tenant spend caps, destination allow-lists and anti-fraud at the SIP edge stop a compromised account from running up a carrier bill overnight.
 - Evidence: ADR-0006, ADR-0012, rulebook 03
 - Since: 2026-12-12
+
+### Call notes are encrypted before they reach the database
+TR: Çağrı notları veritabanına ulaşmadan önce şifrelenir
+- Status: decided (built 2026-12-13, not yet deployed)
+- Why it matters: what agents write after a call often holds personal details; notes are encrypted by the application, never written to logs or audit trails, readable only by the agent who wrote them, supervisors and quality reviewers, and deleted together with the call record.
+- Evidence: ADR-0044, web/tests/Feature/Telephony/CallNotesTest.php
+- Since: 2026-12-13

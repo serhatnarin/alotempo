@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Telephony;
 use App\Authorization\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\AgentState;
+use App\Models\CallNote;
 use App\Models\CallQueue;
 use App\Models\CallRecord;
 use App\Models\User;
@@ -39,14 +40,26 @@ final class CallsController extends Controller
         }
 
         $queues = CallQueue::query()->pluck('name', 'id');
-        $records = CallRecord::query()
+        $page = CallRecord::query()
             ->with('agent:id,name')
             ->when(! $everyone, fn ($query) => $query->where('user_id', $viewer->id))
             ->orderByDesc('started_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
-            ->withQueryString()
-            ->through(fn (CallRecord $record): array => [
+            ->withQueryString();
+
+        // Note text (ADR-0044) for its author, supervisors and quality reviewers;
+        // everyone else only learns that a note exists.
+        $readsEveryNote = $monitor || $viewer->can(Permission::QualityReview->value);
+        $notes = CallNote::query()
+            ->whereIn('call_record_id', collect($page->items())->pluck('id'))
+            ->get()
+            ->keyBy('call_record_id');
+
+        $records = $page->through(function (CallRecord $record) use ($monitor, $queues, $notes, $readsEveryNote, $viewer): array {
+            $note = $notes->get($record->id);
+
+            return [
                 'id' => $record->id,
                 'direction' => $record->direction,
                 'from' => $monitor ? $record->from_e164 : PhoneNumberMask::mask($record->from_e164),
@@ -59,7 +72,10 @@ final class CallsController extends Controller
                     ? (int) $record->answered_at->diffInSeconds($record->ended_at)
                     : null,
                 'in_progress' => $record->ended_at === null,
-            ]);
+                'has_note' => $note !== null,
+                'note' => $note !== null && ($readsEveryNote || $note->user_id === $viewer->id) ? $note->body : null,
+            ];
+        });
 
         return Inertia::render('calls', [
             'agents' => $monitor ? $this->agents() : null,

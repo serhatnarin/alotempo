@@ -22,6 +22,8 @@ interface Call {
     answered: boolean;
     talk_seconds: number | null;
     in_progress: boolean;
+    has_note: boolean;
+    note: string | null;
 }
 
 interface PageLink {
@@ -119,7 +121,7 @@ export default function Calls({ agents, calls, scope }: Props) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {calls.data.map((call) => (
+                                {calls.data.map((call) => [
                                     <tr key={call.id} className="border-t border-neutral-200">
                                         <td className="py-2 pr-4 whitespace-nowrap">
                                             <time dateTime={call.started_at}>{time.format(new Date(call.started_at))}</time>
@@ -135,9 +137,19 @@ export default function Calls({ agents, calls, scope }: Props) {
                                                 : call.answered
                                                   ? `${t('Answered')} · ${duration(call.talk_seconds ?? 0)}`
                                                   : t('Not answered')}
+                                            {call.has_note && call.note === null && <span className="ml-2 text-neutral-500">· {t('Has notes')}</span>}
                                         </td>
-                                    </tr>
-                                ))}
+                                    </tr>,
+                                    call.note !== null && (
+                                        <tr key={`${call.id}-note`}>
+                                            <td />
+                                            <td colSpan={6} className="pb-3 text-sm whitespace-pre-line text-neutral-700">
+                                                <span className="font-medium text-neutral-500">{t('Notes')}: </span>
+                                                {call.note}
+                                            </td>
+                                        </tr>
+                                    ),
+                                ])}
                             </tbody>
                         </table>
                     </div>

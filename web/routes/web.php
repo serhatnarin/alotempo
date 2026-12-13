@@ -12,6 +12,7 @@ use App\Http\Controllers\Settings\PhoneNumbersController;
 use App\Http\Controllers\Settings\UserRolesController;
 use App\Http\Controllers\Settings\UsersController;
 use App\Http\Controllers\Telephony\AgentStatusController;
+use App\Http\Controllers\Telephony\CallNotesController;
 use App\Http\Controllers\Telephony\CallsController;
 use App\Http\Controllers\Telephony\DeskController;
 use App\Http\Controllers\Telephony\SipCredentialsController;
@@ -72,6 +73,11 @@ Route::middleware([IdentifyTenant::class, SetLocale::class, HandleInertiaRequest
                 ->middleware('can:'.Permission::CallsHandle->value)->name('desk');
             Route::post('/telephony/sip-credentials', [SipCredentialsController::class, 'store'])
                 ->middleware(['can:'.Permission::CallsHandle->value, 'throttle:30,1'])->name('telephony.sip-credentials');
+            Route::get('/telephony/last-call', [CallNotesController::class, 'last'])
+                ->middleware(['can:'.Permission::CallsHandle->value, 'throttle:60,1'])->name('telephony.last-call');
+            Route::put('/calls/{call}/note', [CallNotesController::class, 'update'])
+                ->whereUuid('call')
+                ->middleware(['can:'.Permission::CallsHandle->value, 'throttle:60,1'])->name('calls.note');
             Route::put('/telephony/agent-status', [AgentStatusController::class, 'update'])
                 ->middleware(['can:'.Permission::CallsHandle->value, 'throttle:60,1'])->name('telephony.agent-status');
         });

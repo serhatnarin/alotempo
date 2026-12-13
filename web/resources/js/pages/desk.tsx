@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { sendJson } from '@/lib/http';
 import { useTranslator } from '@/lib/i18n';
@@ -25,6 +25,76 @@ const CALL_LABELS: Record<CallView['state'], string> = {
     dialling: 'Calling…',
     connected: 'On a call',
 };
+
+interface LastCall {
+    id: string;
+    direction: 'inbound' | 'outbound';
+    party: string | null;
+    ended_at: string;
+    note: string | null;
+}
+
+/** Wrap-up note for the agent's last call (ADR-0044). */
+function WrapUp({ call }: { call: LastCall }) {
+    const t = useTranslator();
+    const [body, setBody] = useState(call.note ?? '');
+    const [saved, setSaved] = useState(call.note !== null);
+    const [error, setError] = useState<string | null>(null);
+
+    const save = async (event: FormEvent) => {
+        event.preventDefault();
+        const response = await sendJson('PUT', `/calls/${call.id}/note`, { body });
+        if (response.ok) {
+            setSaved(true);
+            setError(null);
+        } else {
+            setError(t('The note could not be saved. Try again.'));
+        }
+    };
+
+    return (
+        <section aria-labelledby="wrap-up-heading" className="mt-6 rounded-xl border border-neutral-200 bg-white p-6">
+            <h2 id="wrap-up-heading" className="text-sm font-medium text-neutral-500">
+                {t('Notes for your last call')}
+            </h2>
+            <p className="mt-1 text-sm text-neutral-700">
+                {call.direction === 'inbound' ? t('Incoming') : t('Outgoing')}
+                {call.party !== null && <span className="ml-2 font-mono">{call.party}</span>}
+            </p>
+            <form onSubmit={(event) => void save(event)} className="mt-3">
+                <label htmlFor="wrap-up" className="sr-only">
+                    {t('Notes')}
+                </label>
+                <textarea
+                    id="wrap-up"
+                    rows={4}
+                    maxLength={4000}
+                    value={body}
+                    onChange={(event) => {
+                        setBody(event.target.value);
+                        setSaved(false);
+                    }}
+                    className="block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+                />
+                {error !== null && (
+                    <p role="alert" className="mt-1 text-sm text-red-700">
+                        {error}
+                    </p>
+                )}
+                <div className="mt-2 flex items-center gap-3">
+                    <button type="submit" disabled={body.trim() === '' || saved} className="rounded-lg bg-neutral-950 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
+                        {t('Save notes')}
+                    </button>
+                    {saved && (
+                        <span role="status" className="text-sm text-emerald-800">
+                            {t('Saved')}
+                        </span>
+                    )}
+                </div>
+            </form>
+        </section>
+    );
+}
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
@@ -54,6 +124,29 @@ export default function Desk({ status: initialStatus, callingAvailable }: { stat
     const [number, setNumber] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [now, setNow] = useState(() => Date.now());
+    const [lastCall, setLastCall] = useState<LastCall | null>(null);
+
+    const loadLastCall = useCallback(async (): Promise<void> => {
+        const response = await sendJson('GET', '/telephony/last-call');
+        if (response.ok) {
+            const body = (await response.json()) as { call: LastCall | null };
+            setLastCall(body.call);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadLastCall();
+    }, [loadLastCall]);
+
+    // When a call ends, its record closes within moments; offer its note.
+    useEffect(() => {
+        if (call.state !== 'idle') {
+            return;
+        }
+        const timer = window.setTimeout(() => void loadLastCall(), 1500);
+
+        return () => window.clearTimeout(timer);
+    }, [call.state, loadLastCall]);
 
     const changeStatus = useCallback(
         async (next: AgentStatus, keepalive = false): Promise<void> => {
@@ -259,6 +352,8 @@ export default function Desk({ status: initialStatus, callingAvailable }: { stat
                     </form>
                 </section>
             </div>
+
+            {lastCall !== null && call.state === 'idle' && <WrapUp key={lastCall.id} call={lastCall} />}
         </AppLayout>
     );
 }

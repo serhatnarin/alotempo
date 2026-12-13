@@ -45,3 +45,6 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0039](0039-user-invitations.md) | People management and e-mail invitations | accepted |
 | [0040](0040-outbound-email.md) | Outbound platform e-mail through Amazon SES | accepted |
 | [0041](0041-media-plane-deployment.md) | Media plane deployment (Kamailio, rtpengine, FreeSWITCH) | accepted |
+| [0042](0042-call-routing-data-and-agent-reservation.md) | Call routing data and agent reservation | accepted |
+| [0043](0043-call-control-instance-leases.md) | Call-control instance leases | accepted |
+| [0044](0044-call-wrap-up-notes.md) | Call wrap-up notes | accepted |
