@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The tenant is now bound before a signed-in user is restored from the session, before route models are resolved and before permission checks (middleware priority anchor).
 
 ### Added
+- Outbound platform e-mail (ADR-0040): Amazon SES per environment with DKIM, aligned MAIL FROM, DMARC reject and required TLS on `notify.alotempo.com` and `notify.staging.alotempo.com`; Laravel `ses-v2` mailer with the platform configuration set.
 - People page and e-mail invitations (ADR-0039): invite by name, address, language and roles; hashed one-time links valid 7 days on the tenant's own host; acceptance leads to mandatory two-factor setup; role editing with owner safeguards; `tenant:invite-owner` for a tenant's first owner; Turkish and English invitation e-mail.
 - Tenant roles and permissions (ADR-0038): Owner, Admin, Supervisor, QA, Agent, Billing and Read-only as permission sets, gates per permission, audited role changes with last-owner protection, assignments that cannot reference another tenant's user; Turkish strings for server messages are now checked by the parity test.
 - Tenant audit log (ADR-0037): append-only for every database role, per-tenant SHA-256 hash chain computed by PostgreSQL, `audit:verify` command, sign-in and two-factor events recorded, server-generated request ids on every response.

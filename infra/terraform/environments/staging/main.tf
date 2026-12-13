@@ -26,3 +26,11 @@ module "edge" {
   app_subnet_ids        = module.environment.subnet_ids["app"]
   cluster_name          = module.environment.ecs_cluster_name
 }
+
+module "email" {
+  source = "../../modules/email"
+
+  name               = "staging"
+  domain             = "notify.staging.alotempo.com"
+  cloudflare_zone_id = var.cloudflare_zone_id
+}

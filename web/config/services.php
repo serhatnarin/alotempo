@@ -24,10 +24,15 @@ return [
         'key' => env('RESEND_API_KEY'),
     ],
 
+    // Deployed tasks use their IAM task role (no keys); the configuration
+    // set enforces TLS and bounce/complaint suppression (ADR-0040).
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        'region' => env('AWS_REGION'),
+        'options' => array_filter([
+            'ConfigurationSetName' => env('SES_CONFIGURATION_SET'),
+        ]),
     ],
 
     'slack' => [

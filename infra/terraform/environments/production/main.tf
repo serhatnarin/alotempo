@@ -38,3 +38,11 @@ module "release_pipeline" {
   ci_role_arn                     = "arn:aws:iam::${local.account_id}:role/${var.deploy_role_name}"
   platform_parameters_kms_key_arn = module.edge.kms_key_arn
 }
+
+module "email" {
+  source = "../../modules/email"
+
+  name               = "production"
+  domain             = "notify.alotempo.com"
+  cloudflare_zone_id = var.cloudflare_zone_id
+}
