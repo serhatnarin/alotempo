@@ -7,6 +7,7 @@ namespace App\Authorization;
 use App\Audit\AuditLog;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Telephony\AgentAvailability;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +24,7 @@ final readonly class AssignRoles
     public function __construct(
         private ConnectionInterface $connection,
         private AuditLog $audit,
+        private AgentAvailability $availability,
     ) {}
 
     /**
@@ -57,6 +59,11 @@ final readonly class AssignRoles
             }
 
             $user->forgetPermissions();
+            if (! $user->hasPermission(Permission::CallsHandle)) {
+                // Out of every queue and offline, so call control stops
+                // offering calls in the same transaction.
+                $this->availability->withdraw($user);
+            }
             $this->audit->record('rbac.roles.changed', target: $user, context: [
                 'added' => $added,
                 'removed' => $removed,

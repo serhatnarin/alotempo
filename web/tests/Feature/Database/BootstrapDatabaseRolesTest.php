@@ -18,10 +18,10 @@ final class BootstrapDatabaseRolesTest extends TestCase
         $this->assertSame([Command::SUCCESS, Command::SUCCESS], $exitCodes);
 
         $roles = DB::connection('pgsql_admin')->select(
-            "SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolcanlogin FROM pg_roles WHERE rolname IN ('alotempo_owner', 'alotempo_app') ORDER BY rolname"
+            "SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolcanlogin FROM pg_roles WHERE rolname IN ('alotempo_owner', 'alotempo_app', 'alotempo_call_control') ORDER BY rolname"
         );
 
-        $this->assertCount(2, $roles);
+        $this->assertCount(3, $roles);
         foreach ($roles as $role) {
             $this->assertTrue($role->rolcanlogin, $role->rolname);
             $this->assertFalse($role->rolsuper, $role->rolname);

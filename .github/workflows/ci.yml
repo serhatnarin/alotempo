@@ -124,12 +124,12 @@ jobs:
           npm run build
       - name: Build the test image (pinned PHP, locked dependencies)
         run: docker build --target test --tag alotempo-web-test web
-      - name: Create the owner and application roles
+      - name: Create the owner, application and call-control roles
         env:
           PGPASSWORD: ci-only-superuser
         run: >-
           psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1
-          -v owner_password=ci-only-owner -v app_password=ci-only-app
+          -v owner_password=ci-only-owner -v app_password=ci-only-app -v call_control_password=ci-only-call-control
           -f web/database/roles/local-and-ci.sql
       - name: Code style (Pint)
         run: docker run --rm alotempo-web-test vendor/bin/pint --test

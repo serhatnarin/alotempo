@@ -20,6 +20,9 @@ final class RowLevelSecurity
 {
     public const string APPLICATION_ROLE = 'alotempo_app';
 
+    /** Role of the call-control service (ADR-0042): reads routing data, reserves agents, writes call records. */
+    public const string CALL_CONTROL_ROLE = 'alotempo_call_control';
+
     /** Creates the helper that reads the tenant bound to the session. */
     public static function installHelpers(): void
     {
@@ -65,12 +68,44 @@ final class RowLevelSecurity
         string $table,
         array $privileges = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
     ): void {
+        self::grant(self::APPLICATION_ROLE, $table, $privileges);
+    }
+
+    /**
+     * Grants the call-control service table privileges. Row-level security
+     * still binds it to the tenant set on its transaction.
+     *
+     * @param  list<'SELECT'|'INSERT'|'UPDATE'|'DELETE'>  $privileges
+     * @param  list<string>  $updatableColumns  limits UPDATE to these columns when given
+     */
+    public static function grantToCallControl(string $table, array $privileges, array $updatableColumns = []): void
+    {
+        $plain = $updatableColumns === [] ? $privileges : array_values(array_diff($privileges, ['UPDATE']));
+        if ($plain !== []) {
+            self::grant(self::CALL_CONTROL_ROLE, $table, $plain);
+        }
+        if ($updatableColumns !== []) {
+            if (! in_array('UPDATE', $privileges, true)) {
+                throw new InvalidArgumentException('Updatable columns need the UPDATE privilege.');
+            }
+            self::assertIdentifier($table);
+            foreach ($updatableColumns as $column) {
+                self::assertIdentifier($column);
+            }
+            DB::statement('GRANT UPDATE ('.implode(', ', $updatableColumns).") ON {$table} TO ".self::CALL_CONTROL_ROLE);
+        }
+    }
+
+    /**
+     * @param  list<'SELECT'|'INSERT'|'UPDATE'|'DELETE'>  $privileges
+     */
+    private static function grant(string $role, string $table, array $privileges): void
+    {
         self::assertIdentifier($table);
         $allowed = ['SELECT', 'INSERT', 'UPDATE', 'DELETE'];
         if ($privileges === [] || array_diff($privileges, $allowed) !== []) {
             throw new InvalidArgumentException('Unknown or empty table privilege list.');
         }
-        $role = self::APPLICATION_ROLE;
         DB::statement('GRANT '.implode(', ', array_unique($privileges))." ON {$table} TO {$role}");
     }
 

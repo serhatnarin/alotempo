@@ -29,6 +29,7 @@ enum Role: string
                 Permission::AuditView, Permission::AuditExport, Permission::SettingsManage,
                 Permission::BillingView, Permission::CallsMonitor, Permission::RecordingsListen,
                 Permission::RecordingsDownload, Permission::QualityReview, Permission::ReportsView,
+                Permission::RoutingManage,
             ],
             self::Supervisor => [
                 Permission::UsersView, Permission::CallsHandle, Permission::CallsMonitor,

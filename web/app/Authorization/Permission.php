@@ -26,4 +26,5 @@ enum Permission: string
     case RecordingsDownload = 'recordings.download';
     case QualityReview = 'quality.review';
     case ReportsView = 'reports.view';
+    case RoutingManage = 'routing.manage';
 }
