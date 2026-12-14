@@ -1,5 +1,5 @@
 {
-  "description": "Lifecycle of each environment (ADR-0051, docs/runbooks/hibernation.md). state: running | hibernating | hibernated. database_snapshot: the manual RDS snapshot the database is written to when it hibernates and restored from when it runs again; null for a database that has never hibernated.",
+  "description": "Lifecycle of each environment (ADR-0051, docs/runbooks/hibernation.md). state: running | hibernating | hibernated | decommissioned. database_snapshot: the manual RDS snapshot the database is written to when it is deleted and restored from when it runs again; outside running, null means the data is discarded (owner decision).",
   "staging": {
     "state": "running",
     "database_snapshot": null

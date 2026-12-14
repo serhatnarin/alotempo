@@ -7,6 +7,8 @@
 resource "aws_s3_bucket" "release" {
   # checkov:skip=CKV_AWS_144: EXC-009 single allowed region until disaster recovery (ADR-0026)
   bucket = local.bucket_name
+  # Only on the way to decommissioning (ADR-0051).
+  force_destroy = var.allow_destroy
 
   lifecycle {
     prevent_destroy = true
@@ -156,6 +158,8 @@ resource "aws_s3_bucket" "access_logs" {
   # checkov:skip=CKV_AWS_145: EXC-007 AWS delivers server access logs only to SSE-S3 buckets
   # checkov:skip=CKV_AWS_144: EXC-008 single allowed region until disaster recovery (ADR-0026)
   bucket = "alotempo-s3-access-logs-${local.account_id}-${local.region}"
+  # Only on the way to decommissioning (ADR-0051).
+  force_destroy = var.allow_destroy
 
   lifecycle {
     prevent_destroy = true

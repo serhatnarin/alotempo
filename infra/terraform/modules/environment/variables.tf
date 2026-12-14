@@ -65,17 +65,17 @@ variable "lifecycle_state" {
   type        = string
   default     = "running"
   validation {
-    condition     = contains(["running", "hibernating", "hibernated"], var.lifecycle_state)
-    error_message = "lifecycle_state is running, hibernating or hibernated."
+    condition     = contains(["running", "hibernating", "hibernated", "decommissioned"], var.lifecycle_state)
+    error_message = "lifecycle_state is running, hibernating, hibernated or decommissioned."
   }
 }
 
 variable "database_snapshot" {
-  description = "Manual snapshot the database hibernates into and is restored from (ADR-0051); null for a database that has never hibernated."
+  description = "Manual snapshot the database hibernates into and is restored from (ADR-0051). Outside \"running\", null means the data is discarded (no final snapshot, no retained backups): an owner decision recorded in the runbook."
   type        = string
   default     = null
   validation {
-    condition     = var.lifecycle_state == "running" || var.database_snapshot != null
-    error_message = "A hibernating environment needs database_snapshot (alotempo-<env>-hibernate-YYYYMMDD)."
+    condition     = var.lifecycle_state != "hibernated" || var.database_snapshot != null
+    error_message = "A hibernated environment is kept for restart, so it needs database_snapshot (alotempo-<env>-hibernate-YYYYMMDD)."
   }
 }

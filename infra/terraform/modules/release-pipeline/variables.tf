@@ -51,3 +51,9 @@ variable "platform_parameters_kms_key_arns" {
   description = "KMS keys that encrypt the platform parameters the workloads stack reads (edge and web)."
   type        = list(string)
 }
+
+variable "allow_destroy" {
+  description = "Whether destroying the stack may empty and delete the release and access-log buckets; true only on the way to decommissioning (ADR-0051)."
+  type        = bool
+  default     = false
+}

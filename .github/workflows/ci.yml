@@ -485,13 +485,25 @@ jobs:
           echo "::add-mask::$token"
           echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
       - run: terraform init -lockfile=readonly
+      - name: Read the environment's lifecycle (ADR-0051)
+        run: echo "LIFECYCLE=$(jq -r .staging.state "${GITHUB_WORKSPACE}/infra/lifecycle.json")" >> "$GITHUB_ENV"
       - name: Plan
-        run: terraform plan -lock-timeout=5m -out=staging.tfplan
+        run: |
+          set -euo pipefail
+          # A decommissioned environment is destroyed as a whole; it reaches
+          # that state only through "hibernating" (services gone, protections
+          # lifted), see docs/runbooks/hibernation.md.
+          if [ "$LIFECYCLE" = "decommissioned" ]; then
+            terraform plan -destroy -lock-timeout=5m -out=staging.tfplan
+          else
+            terraform plan -lock-timeout=5m -out=staging.tfplan
+          fi
       - name: Plan summary
         run: terraform show -no-color staging.tfplan >> "$GITHUB_STEP_SUMMARY"
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve staging.tfplan
       - name: Store the tunnel token in SSM (straight from Cloudflare, never in state or logs)
+        if: env.LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           account_id="$(terraform output -raw account_id)"
@@ -556,13 +568,25 @@ jobs:
           echo "::add-mask::$token"
           echo "CLOUDFLARE_API_TOKEN=$token" >> "$GITHUB_ENV"
       - run: terraform init -lockfile=readonly
+      - name: Read the environment's lifecycle (ADR-0051)
+        run: echo "LIFECYCLE=$(jq -r .production.state "${GITHUB_WORKSPACE}/infra/lifecycle.json")" >> "$GITHUB_ENV"
       - name: Plan
-        run: terraform plan -lock-timeout=5m -out=production.tfplan
+        run: |
+          set -euo pipefail
+          # A decommissioned environment is destroyed as a whole; it reaches
+          # that state only through "hibernating" (services gone, protections
+          # lifted), see docs/runbooks/hibernation.md.
+          if [ "$LIFECYCLE" = "decommissioned" ]; then
+            terraform plan -destroy -lock-timeout=5m -out=production.tfplan
+          else
+            terraform plan -lock-timeout=5m -out=production.tfplan
+          fi
       - name: Plan summary
         run: terraform show -no-color production.tfplan >> "$GITHUB_STEP_SUMMARY"
       - name: Apply
         run: terraform apply -lock-timeout=5m -auto-approve production.tfplan
       - name: Store the tunnel token in SSM (straight from Cloudflare, never in state or logs)
+        if: env.LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           account_id="$(terraform output -raw account_id)"
@@ -613,7 +637,10 @@ jobs:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
           aws-region: eu-central-1
+      - name: Read the lifecycle (ADR-0051)
+        run: echo "STAGING_LIFECYCLE=$(jq -r .staging.state infra/lifecycle.json)" >> "$GITHUB_ENV"
       - name: Assume the staging deploy role and log in to its registry
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           # Account IDs come from the organization stack's outputs (single source of truth).
@@ -628,9 +655,12 @@ jobs:
           done
           echo "REGISTRY=${account_id}.dkr.ecr.eu-central-1.amazonaws.com" >> "$GITHUB_ENV"
       - name: Log in to ECR
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
         run: aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "$REGISTRY"
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
       - name: Release runner (rebuilt only when its source changes)
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           tag="$(git rev-parse HEAD:images/release-runner)"
@@ -644,6 +674,7 @@ jobs:
           digest="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
           echo "release-runner: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
       - name: Application image (tagged by the web/ tree, rebuilt only when it changes)
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           # Tagged by the Git tree hash of web/: the same source always maps to
@@ -659,6 +690,7 @@ jobs:
           digest="$(aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$tag" --query 'imageDetails[0].imageDigest' --output text)"
           echo "app: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
       - name: Mirror upstream images by digest
+        if: env.STAGING_LIFECYCLE != 'decommissioned'
         run: |
           set -euo pipefail
           for name in $(jq -r 'keys[]' images/mirrors.json); do
@@ -674,6 +706,99 @@ jobs:
             test "$existing" = "$digest" || { echo "::error::${repo}:${tag} is ${existing}, expected ${digest}"; exit 1; }
             echo "${name}: ${REGISTRY}/${repo}@${digest}" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  archive-built-files:
+    name: Archive the built files before decommissioning (ADR-0051)
+    needs: [images, site]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write  # creates the archive release and uploads its assets
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the archive includes a full Git bundle
+      - name: Archive only while an environment is on its way out
+        id: gate
+        run: |
+          set -euo pipefail
+          staging="$(jq -r .staging.state infra/lifecycle.json)"
+          production="$(jq -r .production.state infra/lifecycle.json)"
+          tag="archive-$(git log -1 --format=%cs HEAD)-$(git rev-parse --short=12 HEAD)"
+          if [ "$staging" != "hibernating" ] && [ "$production" != "hibernating" ]; then
+            echo "No environment is hibernating; nothing to archive."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif gh release view "$tag" > /dev/null 2>&1; then
+            echo "Archive ${tag} already exists."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        if: steps.gate.outputs.run == 'true'
+        with:
+          role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
+          role-session-name: gha-${{ github.run_id }}
+          aws-region: eu-central-1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.gate.outputs.run == 'true'
+        with:
+          name: site-dist
+          path: archive-site/
+      - name: Export the images, website build and repository
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          account_id="$(aws s3 cp s3://alotempo-tfstate-135263545238-eu-central-1/organization/terraform.tfstate - | jq -r '.outputs.account_ids.value.staging')"
+          [[ "$account_id" =~ ^[0-9]{12}$ ]]
+          creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+            --role-session-name "gha-archive-${GITHUB_RUN_ID}" --query Credentials --output json)"
+          AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+          AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+          AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          echo "::add-mask::$AWS_SESSION_TOKEN"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+          registry="${account_id}.dkr.ecr.eu-central-1.amazonaws.com"
+          aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin "$registry"
+
+          mkdir -p archive
+          # Every image the platform runs, exactly as built and mirrored.
+          images=("alotempo/app:$(git rev-parse HEAD:web)" "alotempo/release-runner:$(git rev-parse HEAD:images/release-runner)")
+          for name in $(jq -r 'keys[]' images/mirrors.json); do
+            images+=("alotempo/${name}:$(jq -r ".\"$name\".tag" images/mirrors.json)")
+          done
+          for image in "${images[@]}"; do
+            docker pull --platform linux/amd64 "${registry}/${image}" > /dev/null
+            file="archive/$(tr '/:' '__' <<<"$image").tar.gz"
+            docker save "${registry}/${image}" | gzip -9 > "$file"
+            echo "${image} -> $(basename "$file")"
+          done
+          tar -C archive-site -czf archive/website-dist.tar.gz .
+          git bundle create archive/alotempo-repository.bundle --all
+          (cd archive && sha256sum -- * > SHA256SUMS)
+          {
+            echo "### Archived built files"
+            echo '```'
+            cat archive/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the archive as a release of this repository
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          gh release create "${{ steps.gate.outputs.tag }}" archive/* --target "$GITHUB_SHA" \
+            --title "Archive before decommissioning (${{ steps.gate.outputs.tag }})" \
+            --notes "Built files kept while alotempo is decommissioned (ADR-0051): container images (docker load), the public website build, a full Git bundle and SHA256SUMS. Restart: docs/runbooks/hibernation.md." \
+            --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   terraform-workloads-staging:
     name: Terraform plan and apply (staging workloads)
@@ -749,6 +874,10 @@ jobs:
       - name: Upload the release bundle when production workloads would change
         run: |
           set -euo pipefail
+          if [ "$(jq -r .production.state infra/lifecycle.json)" = "decommissioned" ]; then
+            echo "Production is decommissioned (ADR-0051): there is no release pipeline to hand over to." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           state_bucket="alotempo-tfstate-135263545238-eu-central-1"
           account_id="$(aws s3 cp "s3://${state_bucket}/organization/terraform.tfstate" - | jq -r '.outputs.account_ids.value.production')"
           [[ "$account_id" =~ ^[0-9]{12}$ ]]

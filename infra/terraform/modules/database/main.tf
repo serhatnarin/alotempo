@@ -128,11 +128,13 @@ resource "aws_db_instance" "this" {
   backup_window            = "01:00-02:00"
   maintenance_window       = "sun:02:30-sun:03:30"
   copy_tags_to_snapshot    = true
-  delete_automated_backups = false
+  delete_automated_backups = !var.keep_final_snapshot
 
-  deletion_protection       = var.deletion_protection
-  skip_final_snapshot       = false
-  final_snapshot_identifier = coalesce(var.snapshot, "${local.identifier}-final")
+  deletion_protection = var.deletion_protection
+  # Only a decommissioning environment whose lifecycle names no snapshot
+  # discards its data (ADR-0051); every other deletion writes a snapshot.
+  skip_final_snapshot       = !var.keep_final_snapshot
+  final_snapshot_identifier = var.keep_final_snapshot ? coalesce(var.snapshot, "${local.identifier}-final") : null
   # Restores a hibernated database; an existing instance is never rebuilt
   # because the lifecycle names a new snapshot (see lifecycle below).
   snapshot_identifier = var.snapshot

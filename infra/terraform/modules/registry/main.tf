@@ -37,6 +37,9 @@ resource "aws_ecr_repository" "this" {
   for_each             = var.repositories
   name                 = "alotempo/${each.value}"
   image_tag_mutability = "IMMUTABLE"
+  # Images can only go with the repository on the way to decommissioning
+  # (ADR-0051), after they have been archived.
+  force_delete = var.allow_destroy
 
   encryption_configuration {
     encryption_type = "KMS"

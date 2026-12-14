@@ -158,12 +158,43 @@ run "hibernated_refuses_live_tasks" {
   expect_failures = [terraform_data.hibernation_guard]
 }
 
-run "hibernation_needs_a_snapshot_name" {
+run "hibernated_needs_a_snapshot_name" {
   command = plan
 
   variables {
-    lifecycle_state = "hibernating"
+    lifecycle_state = "hibernated"
+  }
+
+  override_data {
+    target = data.aws_ecs_cluster.this[0]
+    values = {
+      running_tasks_count = 0
+      pending_tasks_count = 0
+    }
   }
 
   expect_failures = [var.database_snapshot]
+}
+
+run "decommissioning_without_a_snapshot_discards_the_data" {
+  variables {
+    lifecycle_state   = "hibernating"
+    database_snapshot = null
+  }
+
+  assert {
+    condition     = output.runtime.database && !output.runtime.database_deletion_protection && output.runtime.database_final_snapshot == null
+    error_message = "Without a snapshot name the database is unprotected and writes no final snapshot."
+  }
+  assert {
+    condition     = output.allow_destroy
+    error_message = "On the way to decommissioning, repositories and buckets may be emptied."
+  }
+}
+
+run "running_never_allows_destroy" {
+  assert {
+    condition     = !output.allow_destroy && output.runtime.database_deletion_protection
+    error_message = "A running environment keeps its protections."
+  }
 }

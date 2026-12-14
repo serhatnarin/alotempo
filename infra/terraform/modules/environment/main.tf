@@ -8,8 +8,14 @@
 # runtime (database after its final snapshot, cache, NAT gateways) and keeps
 # everything that holds keys, identity, configuration, images or logs.
 
+# "decommissioned" (owner decision 2026-12-15): CI destroys the whole
+# environment stack. The stack must first pass through "hibernating" so the
+# services are gone, deletion protection is lifted and the destroy flags
+# below are in state.
+
 locals {
-  runtime_present = var.lifecycle_state != "hibernated"
+  runtime_present = !contains(["hibernated", "decommissioned"], var.lifecycle_state)
+  allow_destroy   = var.lifecycle_state != "running"
 }
 
 module "network" {
@@ -34,6 +40,7 @@ module "database" {
   instance_enabled         = local.runtime_present
   deletion_protection      = var.lifecycle_state == "running"
   snapshot                 = var.database_snapshot
+  keep_final_snapshot      = var.lifecycle_state == "running" || var.database_snapshot != null
 }
 
 module "cache" {
@@ -53,6 +60,7 @@ module "registry" {
   name                               = var.name
   replicate_to_account_id            = var.registry_replicate_to_account_id
   accept_replication_from_account_id = var.registry_accept_replication_from_account_id
+  allow_destroy                      = local.allow_destroy
 }
 
 module "compute" {
@@ -64,12 +72,12 @@ module "compute" {
 # The runtime goes only after the workloads stacks have removed every
 # service: a plan that would delete the database under running tasks fails.
 data "aws_ecs_cluster" "this" {
-  count        = var.lifecycle_state == "hibernated" ? 1 : 0
+  count        = local.runtime_present ? 0 : 1
   cluster_name = module.compute.cluster_name
 }
 
 resource "terraform_data" "hibernation_guard" {
-  count = var.lifecycle_state == "hibernated" ? 1 : 0
+  count = local.runtime_present ? 0 : 1
   input = var.database_snapshot
 
   lifecycle {

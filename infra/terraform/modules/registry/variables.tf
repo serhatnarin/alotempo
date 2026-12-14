@@ -32,3 +32,9 @@ variable "max_release_images" {
   type        = number
   default     = 200
 }
+
+variable "allow_destroy" {
+  description = "Whether destroying the stack may delete repositories that still hold images; true only on the way to decommissioning (ADR-0051)."
+  type        = bool
+  default     = false
+}

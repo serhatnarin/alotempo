@@ -66,4 +66,5 @@ module "release_pipeline" {
   notification_emails              = var.release_notification_emails
   ci_role_arn                      = "arn:aws:iam::${local.account_id}:role/${var.deploy_role_name}"
   platform_parameters_kms_key_arns = [module.edge.kms_key_arn, module.web.kms_key_arn]
+  allow_destroy                    = module.environment.allow_destroy
 }

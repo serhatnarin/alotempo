@@ -59,3 +59,8 @@ output "runtime" {
     nat_gateways                 = length(module.network.nat_gateway_ids)
   }
 }
+
+output "allow_destroy" {
+  description = "Whether the stack's repositories and buckets may be emptied by a destroy (ADR-0051)."
+  value       = local.allow_destroy
+}

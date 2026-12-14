@@ -68,3 +68,9 @@ variable "snapshot" {
     error_message = "snapshot must be alotempo-<this environment>-hibernate-YYYYMMDD."
   }
 }
+
+variable "keep_final_snapshot" {
+  description = "Whether deleting the instance writes a final snapshot and keeps automated backups; false only when the owner decided to discard the data on the way to decommissioning (ADR-0051)."
+  type        = bool
+  default     = true
+}
