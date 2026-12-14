@@ -38,7 +38,7 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 
 1. Deploy the media plane and call control to staging, then make the first agent call through our own stack (M0 gate).
 2. Console host and Omnipulse tenant in production (needs the tenant address decision and the Identity Center app).
-3. Carrier connection for Omnipulse's real traffic (Telnyx, plus a working Türkiye route).
+3. Carrier connection for Omnipulse's real traffic (Telnyx; Türkiye calls work again since 14 Dec).
 4. TURN relays and call quality telemetry.
 5. Call recording with announcement and consent.
 6. Wallet, ledger and Zoho Books invoices (M1 gate).
@@ -49,6 +49,5 @@ Original plan (12 Dec): [Call center platform: phased delivery roadmap](https://
 ## Waiting on the owner
 
 - SES production access request in AWS.
-- Telnyx Turkish route fix (ticket) or DIDWW / Turkish entity choice.
-- Data Processing Agreement with Omnipulse.
+- Data Processing Agreement with Omnipulse (draft ready, 14 Dec).
 - ElevenLabs Enterprise quote e-mail (ready to send).
