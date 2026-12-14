@@ -22,3 +22,8 @@ output "data_subnet_ids" {
   description = "Isolated data subnets (RDS, ElastiCache)."
   value       = aws_subnet.data[*].id
 }
+
+output "nat_gateway_ids" {
+  description = "NAT gateway IDs; none while the environment hibernates (ADR-0051)."
+  value       = aws_nat_gateway.this[*].id
+}

@@ -7,6 +7,9 @@ locals {
   public_cidrs = [for i in range(local.az_count) : cidrsubnet(var.cidr_block, 8, i)]
   app_cidrs    = [for i in range(local.az_count) : cidrsubnet(var.cidr_block, 4, 1 + i)]
   data_cidrs   = [for i in range(local.az_count) : cidrsubnet(var.cidr_block, 8, 200 + i)]
+  # A hibernated environment (ADR-0051) has no NAT gateways, no Elastic IPs
+  # and no default route out of the private subnets.
+  nat_count = var.egress_enabled ? var.nat_gateway_count : 0
 }
 
 resource "aws_vpc" "this" {
@@ -55,13 +58,13 @@ resource "aws_subnet" "data" {
 }
 
 resource "aws_eip" "nat" {
-  count  = var.nat_gateway_count
+  count  = local.nat_count
   domain = "vpc"
   tags   = { Name = "alotempo-${var.name}-nat-${count.index}" }
 }
 
 resource "aws_nat_gateway" "this" {
-  count         = var.nat_gateway_count
+  count         = local.nat_count
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
   tags          = { Name = "alotempo-${var.name}-${var.availability_zones[count.index]}" }
@@ -93,7 +96,7 @@ resource "aws_route_table" "private" {
 }
 
 resource "aws_route" "private_nat" {
-  count                  = local.az_count
+  count                  = var.egress_enabled ? local.az_count : 0
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = aws_nat_gateway.this[count.index % var.nat_gateway_count].id

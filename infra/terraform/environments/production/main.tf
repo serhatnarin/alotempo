@@ -1,7 +1,16 @@
+# Lifecycle of this environment (ADR-0051), shared with its workloads stack.
+locals {
+  lifecycle = jsondecode(file("${path.root}/../../../lifecycle.json"))["production"]
+}
+
 # Production: one NAT gateway per AZ so an AZ failure never cuts egress
 # for the other (docs/architecture/cost-estimate.md).
 module "environment" {
   source = "../../modules/environment"
+
+  # ADR-0051: running, hibernating or hibernated, from infra/lifecycle.json.
+  lifecycle_state   = local.lifecycle.state
+  database_snapshot = local.lifecycle.database_snapshot
 
   name                                        = "production"
   vpc_cidr                                    = "10.30.0.0/16"

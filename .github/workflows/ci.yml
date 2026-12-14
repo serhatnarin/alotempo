@@ -712,6 +712,11 @@ jobs:
       - name: Smoke test staging through the tunnel
         run: |
           set -euo pipefail
+          state="$(jq -r .staging.state "${GITHUB_WORKSPACE}/infra/lifecycle.json")"
+          if [ "$state" != "running" ]; then
+            echo "Staging is ${state} (ADR-0051): it runs no web service, so there is nothing to smoke-test." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # End to end: Cloudflare edge, tunnel connector, Service Connect and a
           # web task. A healthy service behind an unreachable path still fails.
           for attempt in $(seq 1 30); do
@@ -755,7 +760,7 @@ jobs:
           # What production workloads are built from. Anything else in the
           # bundle (other stacks) cannot change them, so it does not start a release.
           app_image_tag="$(git rev-parse HEAD:web)"
-          content_hash="$( { git ls-files -s infra/terraform/workloads infra/terraform/modules/workloads images/mirrors.json; echo "app ${app_image_tag}"; } | sha256sum | cut -d' ' -f1)"
+          content_hash="$( { git ls-files -s infra/terraform/workloads infra/terraform/modules/workloads images/mirrors.json infra/lifecycle.json; echo "app ${app_image_tag}"; } | sha256sum | cut -d' ' -f1)"
 
           creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
             --role-session-name "gha-release-${GITHUB_RUN_ID}" --query Credentials --output json)"
@@ -822,7 +827,7 @@ jobs:
           fi
 
           bundle="$(mktemp -d)/release.zip"
-          git archive --format=zip --output="$bundle" HEAD infra/terraform images/mirrors.json
+          git archive --format=zip --output="$bundle" HEAD infra/terraform infra/lifecycle.json images/mirrors.json
           # The application image this commit built (replicated from staging);
           # Terraform loads *.auto.tfvars.json from the stack directory.
           stage="$(mktemp -d)"

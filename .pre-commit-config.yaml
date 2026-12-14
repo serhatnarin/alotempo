@@ -84,6 +84,13 @@ repos:
         language: system
         files: ^infra/ops/requests/.*\.json$
 
+      - id: terraform-module-tests
+        name: Terraform module tests (mocked providers)
+        entry: scripts/terraform-module-tests.sh
+        language: system
+        pass_filenames: false
+        files: ^infra/(terraform/|lifecycle\.json$)
+
       - id: scratch-volumes
         name: App image declares every task scratch volume
         entry: python3 scripts/check-scratch-volumes.py

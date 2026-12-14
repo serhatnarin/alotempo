@@ -46,3 +46,25 @@ variable "log_retention_days" {
   type        = number
   default     = 365
 }
+
+variable "instance_enabled" {
+  description = "Whether the database instance exists; false only while the environment hibernates (ADR-0051)."
+  type        = bool
+  default     = true
+}
+
+variable "deletion_protection" {
+  description = "RDS deletion protection; lifted only on the way into hibernation (ADR-0051)."
+  type        = bool
+  default     = true
+}
+
+variable "snapshot" {
+  description = "Manual snapshot the instance is written to when it is deleted for hibernation and restored from when it is created again (ADR-0051); null for a database that has never hibernated."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.snapshot == null || can(regex("^alotempo-${var.name}-hibernate-[0-9]{8}$", var.snapshot))
+    error_message = "snapshot must be alotempo-<this environment>-hibernate-YYYYMMDD."
+  }
+}

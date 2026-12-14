@@ -26,6 +26,12 @@ variable "nat_gateway_count" {
   }
 }
 
+variable "egress_enabled" {
+  description = "Whether the NAT gateways (and so private internet egress) exist; false only while the environment hibernates (ADR-0051)."
+  type        = bool
+  default     = true
+}
+
 variable "flow_log_retention_days" {
   description = "VPC flow log retention (security log; rulebook 04 audit retention)."
   type        = number

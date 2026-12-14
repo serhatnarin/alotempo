@@ -39,3 +39,9 @@ variable "log_retention_days" {
   type        = number
   default     = 365
 }
+
+variable "enabled" {
+  description = "Whether the replication group exists; false only while the environment hibernates (ADR-0051)."
+  type        = bool
+  default     = true
+}

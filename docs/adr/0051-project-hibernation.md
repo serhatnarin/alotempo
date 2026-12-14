@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-14
-deciders: Serhat Narin (owner; the pause is a money decision), Claude (engineering design under the delegation of 2026-12-12)
+deciders: Serhat Narin (owner; approved the pause 2026-12-14), Claude (engineering design under the delegation of 2026-12-12)
 ---
 
 # ADR-0051: Hibernate the platform while the project is on hold
@@ -32,9 +32,10 @@ Chosen option: **option 1**, hibernation as a first-class, reviewed state of the
 
 - **Kept** (no or near-zero cost): AWS Organization and all accounts, IAM Identity Center and its users and groups, security baseline (CloudTrail, GuardDuty, Security Hub, Config, Access Analyzer), Terraform state bucket, every KMS key, Secrets Manager and SSM parameters, VPCs, subnets, route tables and security groups, ECS clusters and task definitions, ECR images, CloudWatch log groups (1-year retention, ADR-0046), the log archive, the release pipeline, SES identities, Cloudflare zone, tunnels, DNS and the public website, GitHub repository and CI.
 - **Snapshotted, then removed:** each RDS instance, through its final snapshot `alotempo-<env>-hibernate-<YYYYMMDD>` (manual snapshot, kept until deleted on purpose, encrypted with the database's own KMS key). The 35-day automated backups are retained too (`delete_automated_backups = false`) and expire on their own.
-- **Removed without snapshot:** Valkey replication groups (sessions, cache and queues only; Horizon queues are drained first, so no job is lost), NAT gateways and their Elastic IPs, ECS services.
-- **Order:** hibernating runs in two commits because Terraform cannot both lift deletion protection and delete an instance in one apply, and services must stop before the database goes: (1) `hibernating`: workloads removed (production through one approved release), queues drained, data checks recorded, deletion protection lifted; (2) `hibernated`: database (with final snapshot), cache and NAT removed. Restoring is one commit: `running` plus the snapshot names; the environment stacks restore the database from the snapshot, then the workloads stacks return (staging by CI, production by one approved release).
-- **Proof before production:** the full cycle (hibernate, restore, compare row counts and `audit:verify`, `/up` returns 200) runs on staging first and its timings go into the runbook. Production hibernates only after that cycle passes.
+- **Removed without snapshot:** Valkey replication groups (the application keeps sessions, cache and queue in PostgreSQL today, so they hold nothing), NAT gateways and their Elastic IPs, ECS services.
+- **Order:** hibernating runs in two commits because Terraform cannot both lift deletion protection and delete an instance in one apply, and services must stop before the database goes: (1) `hibernating`: workloads removed (production through one approved release), deletion protection lifted; (2) `hibernated`: database (with final snapshot), cache and NAT removed. Restoring is one commit: `running` plus the snapshot names; the environment stacks restore the database from the snapshot, then the workloads stacks return (staging by CI, production by one approved release).
+- **Proof before production:** the full cycle (hibernate, restore, `/up` returns 200) runs on staging first and its timings go into the runbook. Production hibernates only after that cycle passes. The owner confirmed on 2026-12-14 that both databases hold only dummy data, so no data-equivalence check is required; the snapshot is kept because it costs under 1 USD a month and makes the restart a single step.
+- **Switch:** `infra/lifecycle.json` (state and snapshot per environment), read by the environment and workloads stacks; terraform tests with a mocked provider cover each state. The variable deletion protection is scanner exception EXC-010.
 - KMS keys are never scheduled for deletion while any snapshot, state file or parameter they protect exists. Removing the database does not remove its key: the key resource sits outside the hibernation switch.
 
 ### Consequences
@@ -50,4 +51,4 @@ Chosen option: **option 1**, hibernation as a first-class, reviewed state of the
 
 - Runbook: [hibernation](../runbooks/hibernation.md).
 - Related: ADR-0021 (workload accounts), ADR-0022 (data tier), ADR-0023 and ADR-0030 (production approval and release), ADR-0025 (Cloudflare Tunnel), ADR-0026 (security services), ADR-0046 (log retention), ADR-0047 (operations tasks), ADR-0049 (database master sign-in; still valid after restore, as role memberships live in the snapshot).
-- Status stays `proposed` until the owner approves the pause; the implementation commit then sets it to `accepted`.
+- Owner approved the pause on 2026-12-14 ("pause everything, including database").

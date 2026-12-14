@@ -43,10 +43,13 @@ resource "aws_iam_role_policy" "web_execution" {
 }
 
 data "aws_iam_policy_document" "web_task" {
-  statement {
-    sid       = "ConnectAsTheApplicationRoleOnly"
-    actions   = ["rds-db:connect"]
-    resources = ["${local.db_user_arn}/alotempo_app"]
+  dynamic "statement" {
+    for_each = local.database_present ? [1] : []
+    content {
+      sid       = "ConnectAsTheApplicationRoleOnly"
+      actions   = ["rds-db:connect"]
+      resources = ["${local.db_user_arn}/alotempo_app"]
+    }
   }
 
   # Platform e-mail (ADR-0040): only from the platform sender, only through
@@ -83,7 +86,7 @@ data "aws_iam_policy_document" "migrate_execution" {
   # Only a new database's first release signs the master in by password
   # (ADR-0049); afterwards the secret never reaches the task.
   dynamic "statement" {
-    for_each = var.database_admin_sign_in == "password" ? [1] : []
+    for_each = local.database_present && var.database_admin_sign_in == "password" ? [1] : []
     content {
       sid       = "ReadTheDatabaseMasterSecret"
       actions   = ["secretsmanager:GetSecretValue"]
@@ -91,7 +94,7 @@ data "aws_iam_policy_document" "migrate_execution" {
     }
   }
   dynamic "statement" {
-    for_each = var.database_admin_sign_in == "password" ? [1] : []
+    for_each = local.database_present && var.database_admin_sign_in == "password" ? [1] : []
     content {
       sid       = "DecryptTheDatabaseMasterSecret"
       actions   = ["kms:Decrypt"]
@@ -150,6 +153,8 @@ resource "aws_iam_role_policy" "migrate_execution" {
 }
 
 data "aws_iam_policy_document" "migrate_task" {
+  count = local.database_present ? 1 : 0
+
   statement {
     sid       = "ConnectAsTheSchemaOwner"
     actions   = ["rds-db:connect"]
@@ -175,8 +180,16 @@ resource "aws_iam_role" "migrate_task" {
   permissions_boundary = data.aws_iam_policy.boundary.arn
 }
 
+# The migration task only ever talks to the database, so while there is
+# none (hibernation) its role holds no permissions at all.
 resource "aws_iam_role_policy" "migrate_task" {
+  count  = local.database_present ? 1 : 0
   name   = "migrate-runtime"
   role   = aws_iam_role.migrate_task.id
-  policy = data.aws_iam_policy_document.migrate_task.json
+  policy = data.aws_iam_policy_document.migrate_task[0].json
+}
+
+moved {
+  from = aws_iam_role_policy.migrate_task
+  to   = aws_iam_role_policy.migrate_task[0]
 }

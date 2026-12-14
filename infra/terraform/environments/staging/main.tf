@@ -1,7 +1,16 @@
+# Lifecycle of this environment (ADR-0051), shared with its workloads stack.
+locals {
+  lifecycle = jsondecode(file("${path.root}/../../../lifecycle.json"))["staging"]
+}
+
 # Staging: same shape as production, cost-first sizing
 # (docs/architecture/cost-estimate.md).
 module "environment" {
   source = "../../modules/environment"
+
+  # ADR-0051: running, hibernating or hibernated, from infra/lifecycle.json.
+  lifecycle_state   = local.lifecycle.state
+  database_snapshot = local.lifecycle.database_snapshot
 
   name                             = "staging"
   vpc_cidr                         = "10.20.0.0/16"

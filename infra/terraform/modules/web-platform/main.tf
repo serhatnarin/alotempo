@@ -15,14 +15,16 @@ data "aws_iam_policy" "boundary" {
 }
 
 locals {
-  identifier    = "alotempo-${var.name}"
-  account       = data.aws_caller_identity.current.account_id
-  region        = data.aws_region.current.region
-  partition     = data.aws_partition.current.partition
-  web_logs      = "/alotempo/${var.name}/web"
-  migrate_logs  = "/alotempo/${var.name}/migrate"
-  db_user_arn   = "arn:${local.partition}:rds-db:${local.region}:${local.account}:dbuser:${var.database.resource_id}"
-  app_image_arn = "arn:${local.partition}:ecr:${local.region}:${local.account}:repository/alotempo/app"
+  identifier   = "alotempo-${var.name}"
+  account      = data.aws_caller_identity.current.account_id
+  region       = data.aws_region.current.region
+  partition    = data.aws_partition.current.partition
+  web_logs     = "/alotempo/${var.name}/web"
+  migrate_logs = "/alotempo/${var.name}/migrate"
+  # Without a database (hibernation, ADR-0051) no role may connect to one.
+  database_present = var.database != null
+  db_user_arn      = local.database_present ? "arn:${local.partition}:rds-db:${local.region}:${local.account}:dbuser:${var.database.resource_id}" : null
+  app_image_arn    = "arn:${local.partition}:ecr:${local.region}:${local.account}:repository/alotempo/app"
   # Fails the plan in a region whose GuardDuty agent registry is not listed.
   guardduty_agent_arn = "arn:${local.partition}:ecr:${local.region}:${var.guardduty_agent_registries[local.region]}:repository/aws-guardduty-agent-fargate"
 }

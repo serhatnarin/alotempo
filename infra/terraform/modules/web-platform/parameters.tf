@@ -11,12 +11,6 @@ locals {
     "migrate/execution-role-arn"    = aws_iam_role.migrate_execution.arn
     "migrate/task-role-arn"         = aws_iam_role.migrate_task.arn
     "migrate/log-group-name"        = aws_cloudwatch_log_group.migrate.name
-    "database/host"                 = var.database.endpoint
-    "database/port"                 = tostring(var.database.port)
-    "database/master-secret-arn"    = var.database.master_secret_arn
-    "database/master-username"      = var.database.master_username
-    "database/admin-sign-in"        = var.database_admin_sign_in
-    "database/security-group-id"    = var.database.security_group_id
     "service-connect/namespace-arn" = aws_service_discovery_http_namespace.this.arn
     "mail/from-address"             = var.email.from_address
     "mail/configuration-set"        = var.email.configuration_set_name
@@ -32,8 +26,21 @@ locals {
   }
 }
 
+# Database facts exist only while there is a database (ADR-0051); the
+# workloads stack reads none of them while the environment hibernates.
+locals {
+  database_parameters = local.database_present ? {
+    "database/host"              = var.database.endpoint
+    "database/port"              = tostring(var.database.port)
+    "database/master-secret-arn" = var.database.master_secret_arn
+    "database/master-username"   = var.database.master_username
+    "database/admin-sign-in"     = var.database_admin_sign_in
+    "database/security-group-id" = var.database.security_group_id
+  } : {}
+}
+
 resource "aws_ssm_parameter" "platform" {
-  for_each    = local.platform_parameters
+  for_each    = merge(local.platform_parameters, local.database_parameters)
   name        = "/alotempo/${var.name}/platform/${each.key}"
   description = "Platform fact for the alotempo workloads stack (ADR-0030, ADR-0036)."
   type        = "SecureString"

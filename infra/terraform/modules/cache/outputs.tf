@@ -1,6 +1,6 @@
 output "primary_endpoint" {
-  description = "Valkey primary endpoint (TLS required)."
-  value       = aws_elasticache_replication_group.this.primary_endpoint_address
+  description = "Valkey primary endpoint (TLS required); null while the environment hibernates."
+  value       = one(aws_elasticache_replication_group.this[*].primary_endpoint_address)
 }
 
 output "app_user_name" {
@@ -10,7 +10,7 @@ output "app_user_name" {
 
 output "app_connect_resource_arns" {
   description = "Resources a workload role needs elasticache:Connect on."
-  value       = [aws_elasticache_replication_group.this.arn, aws_elasticache_user.app.arn]
+  value       = concat(aws_elasticache_replication_group.this[*].arn, [aws_elasticache_user.app.arn])
 }
 
 output "kms_key_arn" {

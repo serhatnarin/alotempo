@@ -54,4 +54,4 @@ Format: MADR. Accepted ADRs are immutable; a change is a new ADR that supersedes
 | [0048](0048-platform-administration-console.md) | Platform administration console signed in through IAM Identity Center | accepted |
 | [0049](0049-database-master-sign-in.md) | The database master user signs in with IAM tokens after the first bootstrap | accepted |
 | [0050](0050-tenant-addresses-domains-and-email.md) | Tenant web addresses, own domains, and domain and e-mail resale | accepted |
-| [0051](0051-project-hibernation.md) | Hibernate the platform while the project is on hold | proposed |
+| [0051](0051-project-hibernation.md) | Hibernate the platform while the project is on hold | accepted |

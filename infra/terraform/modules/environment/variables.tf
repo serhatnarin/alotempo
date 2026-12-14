@@ -59,3 +59,23 @@ variable "registry_accept_replication_from_account_id" {
   type        = string
   default     = null
 }
+
+variable "lifecycle_state" {
+  description = "running, hibernating or hibernated (ADR-0051, infra/lifecycle.json)."
+  type        = string
+  default     = "running"
+  validation {
+    condition     = contains(["running", "hibernating", "hibernated"], var.lifecycle_state)
+    error_message = "lifecycle_state is running, hibernating or hibernated."
+  }
+}
+
+variable "database_snapshot" {
+  description = "Manual snapshot the database hibernates into and is restored from (ADR-0051); null for a database that has never hibernated."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.lifecycle_state == "running" || var.database_snapshot != null
+    error_message = "A hibernating environment needs database_snapshot (alotempo-<env>-hibernate-YYYYMMDD)."
+  }
+}

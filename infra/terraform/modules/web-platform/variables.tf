@@ -9,7 +9,7 @@ variable "app_url" {
 }
 
 variable "database" {
-  description = "Database facts from the environment module (no credentials)."
+  description = "Database facts from the environment module (no credentials); null while the environment hibernates (ADR-0051)."
   type = object({
     endpoint          = string
     port              = number
@@ -19,6 +19,7 @@ variable "database" {
     security_group_id = string
     kms_key_arn       = string
   })
+  default = null
 }
 
 variable "email" {

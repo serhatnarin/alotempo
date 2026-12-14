@@ -76,7 +76,12 @@ resource "aws_cloudwatch_log_group" "this" {
   kms_key_id        = aws_kms_key.cache.arn
 }
 
+# ADR-0051: removed while the environment hibernates. It holds only cache,
+# sessions and queue data, so it returns empty; users, key, subnet group,
+# security group and log groups stay.
 resource "aws_elasticache_replication_group" "this" {
+  count = var.enabled ? 1 : 0
+
   replication_group_id = "${local.identifier}-valkey"
   description          = "${local.identifier} cache, sessions and Horizon queues"
   engine               = "valkey"
@@ -113,4 +118,9 @@ resource "aws_elasticache_replication_group" "this" {
       log_type         = log_delivery_configuration.value
     }
   }
+}
+
+moved {
+  from = aws_elasticache_replication_group.this
+  to   = aws_elasticache_replication_group.this[0]
 }

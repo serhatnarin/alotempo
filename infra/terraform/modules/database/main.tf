@@ -89,7 +89,13 @@ locals {
   log_exports = ["postgresql", "upgrade", "iam-db-auth-error"]
 }
 
+# ADR-0051: the instance exists unless the environment hibernates. Its final
+# snapshot is named by the lifecycle so the same snapshot restores it later;
+# the key, subnet group, parameter group, security group and log groups stay.
 resource "aws_db_instance" "this" {
+  # checkov:skip=CKV_AWS_293: EXC-010 protection is lifted only in the reviewed "hibernating" lifecycle state (ADR-0051)
+  count = var.instance_enabled ? 1 : 0
+
   identifier     = local.identifier
   engine         = "postgres"
   engine_version = "18"
@@ -124,9 +130,12 @@ resource "aws_db_instance" "this" {
   copy_tags_to_snapshot    = true
   delete_automated_backups = false
 
-  deletion_protection       = true
+  deletion_protection       = var.deletion_protection
   skip_final_snapshot       = false
-  final_snapshot_identifier = "${local.identifier}-final"
+  final_snapshot_identifier = coalesce(var.snapshot, "${local.identifier}-final")
+  # Restores a hibernated database; an existing instance is never rebuilt
+  # because the lifecycle names a new snapshot (see lifecycle below).
+  snapshot_identifier = var.snapshot
 
   auto_minor_version_upgrade  = true
   allow_major_version_upgrade = false
@@ -141,4 +150,15 @@ resource "aws_db_instance" "this" {
   enabled_cloudwatch_logs_exports = local.log_exports
 
   depends_on = [aws_cloudwatch_log_group.exports]
+
+  lifecycle {
+    # The snapshot only matters when the instance is created. Naming the
+    # next hibernation snapshot must not replace a running database.
+    ignore_changes = [snapshot_identifier]
+  }
+}
+
+moved {
+  from = aws_db_instance.this
+  to   = aws_db_instance.this[0]
 }

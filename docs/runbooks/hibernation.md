@@ -1,6 +1,8 @@
 # Runbook: pausing (hibernating) and restarting alotempo
 
-Owner: Serhat Narin. Decision: [ADR-0051](../adr/0051-project-hibernation.md) (proposed). Status: **plan, not executed**. Nothing in AWS, Cloudflare or any vendor changes until the owner approves.
+Owner: Serhat Narin. Decision: [ADR-0051](../adr/0051-project-hibernation.md) (accepted 2026-12-14). The switch is `infra/lifecycle.json`; CI applies it.
+
+The owner confirmed on 2026-12-14 that both databases hold only dummy data, so no data-equivalence check is required. The final snapshot is still taken: it costs well under 1 USD a month and lets the restart reuse the bootstrapped database (roles and IAM sign-in, ADR-0049) instead of a first-release bootstrap.
 
 Use this when the project goes on hold and the hourly-billed infrastructure must stop, and again when it restarts.
 
@@ -42,44 +44,43 @@ Outside AWS:
 
 - **Never removed:** AWS Organization and all five accounts (closing an account is irreversible after 90 days), Identity Center users and groups, all KMS keys, Terraform state, Secrets Manager, SSM parameters (the application key `APP_KEY` decrypts encrypted columns such as wrap-up notes), VPCs and security groups, ECS clusters and task definitions, ECR images, log groups, log archive, release pipeline, SES identities, Cloudflare tunnels and DNS.
 - **Snapshotted, then removed:** each RDS instance → manual snapshot `alotempo-<env>-hibernate-<YYYYMMDD>`. Manual snapshots never expire. The 35-day automated backups stay too and expire on their own.
-- **Removed:** Valkey (cache, sessions, queues), NAT gateways, Elastic IPs, ECS services.
+- **Removed:** Valkey (the application keeps sessions, cache and queue in PostgreSQL today, so Valkey holds nothing), NAT gateways, Elastic IPs, ECS services.
 - **Never do during the pause:** schedule a KMS key for deletion, delete a snapshot, close an AWS account, let the domain lapse, release the Telnyx number, delete the GitHub repository.
 
-## 3. Before the first hibernation (one-off engineering work)
+## 3. How the switch works
 
-Implemented and pushed as normal commits after approval, each through the full pipeline:
+`infra/lifecycle.json` holds each environment's `state` and `database_snapshot`. The environment stacks (`environments/<env>`) and workloads stacks (`workloads/<env>`) both read it.
 
-1. `lifecycle_state` variable (`running` | `hibernating` | `hibernated`, validated) and `restore_snapshot` variable in `modules/environment` and the `environments/{staging,production}` stacks; RDS instance, Valkey replication group, NAT gateways and Elastic IPs and the RDS alarms take `count` from it; KMS keys, users, subnet groups, parameter groups and security groups stay outside it. RDS `deletion_protection` is on only in `running`; `final_snapshot_identifier` carries the date; `snapshot_identifier` takes `restore_snapshot`.
-2. The same switch in `modules/workloads`: ECS services and the migration trigger exist only in `running`.
-3. CI order: when the state is not `running`, the workloads jobs run before the environment jobs.
-4. Ops task `data:fingerprint` (ADR-0047 allow-list): row counts per table plus `audit:verify` for every tenant, output to the run summary without data values. It runs before hibernation and after restore, and the two outputs must match.
-5. Tests: Terraform `validate` and `plan` checks for each state in CI, permission-contract entries for the release roles (`rds:RestoreDBInstanceFromDBSnapshot`, snapshot describe and delete-protection calls), checkov clean.
-6. **Staging rehearsal:** hibernate staging, restore it, compare fingerprints, `/up` returns 200; record the measured times in section 6.
+| State | Environment stack | Workloads stack |
+|---|---|---|
+| `running` | Everything, database deletion-protected | All services |
+| `hibernating` | Everything; database protection lifted, final snapshot named `database_snapshot` | Nothing (services, task definitions, security groups removed) |
+| `hibernated` | No database (RDS writes the final snapshot on delete), no Valkey, no NAT gateways or Elastic IPs; the plan fails if any task still runs in the cluster | Nothing |
 
-## 4. Hibernate (per environment; staging first, production after the rehearsal)
+Tests: `scripts/terraform-module-tests.sh` (pre-commit and CI) plans every state against a mocked provider. The scanner exception for the variable deletion protection is EXC-010.
 
-1. Confirm in Billing that the expected items are running; note the month-to-date figure.
-2. Run the `data:fingerprint` ops task; keep the run link.
-3. Commit `lifecycle_state = "hibernating"` for the environment and push. CI removes the staging services; for production CI hands a release to the pipeline: **owner approves it** (see [production-release](production-release.md)). Horizon drains its queues before the web service stops.
-4. Commit `lifecycle_state = "hibernated"` and push. CI deletes the RDS instance (RDS writes the final snapshot first), Valkey and NAT gateways.
-5. Verify: snapshot `alotempo-<env>-hibernate-<date>` is `available` and encrypted with the environment's database key; no RDS, ElastiCache, NAT gateway or Elastic IP remains in the account; CI is green.
-6. Record the snapshot name in this runbook's log (section 7) and in project memory.
-7. A week later, check Billing → Bills: daily AWS cost should be about 1.5 USD.
+## 4. Hibernate (staging first, then production)
+
+1. Note the month-to-date AWS figure in Billing.
+2. Commit: `"state": "hibernating"`, `"database_snapshot": "alotempo-<env>-hibernate-<YYYYMMDD>"` and push. Staging services go in the CI run; for production CI hands a release to the pipeline and **the owner approves it** ([production-release](production-release.md)).
+3. After the production release has applied, commit `"state": "hibernated"` (same snapshot name) and push. CI deletes the database (final snapshot first), Valkey and NAT gateways. If tasks still run, the plan stops with a clear error and nothing changes.
+4. Verify: the snapshot is `available` and encrypted with the environment's database key; no RDS instance, ElastiCache cluster, NAT gateway or Elastic IP remains; CI is green.
+5. Record the snapshot in section 7 and in project memory.
+6. A week later, check Billing: the daily AWS cost should be about 1.5 USD.
 
 ## 5. Restart
 
-1. If the pause lasted more than 30 days: update dependencies, base images and the Terraform providers first (normal commits, full pipeline), so production does not come back with known vulnerabilities.
-2. Commit `lifecycle_state = "running"` and `restore_snapshot = "alotempo-<env>-hibernate-<date>"` for staging and production and push.
-3. CI: environment stacks restore each database from its snapshot (same endpoint name), recreate Valkey and NAT gateways; staging workloads return automatically; production workloads arrive as one release: **owner approves it**.
-4. Run `data:fingerprint` again; it must match the run from section 4 step 2. `https://staging.alotempo.com/up` and `https://app.alotempo.com/up` return 200.
-5. `restore_snapshot` stays set while running (changing it would rebuild the database). It changes only at the next hibernation.
-6. Keep the hibernation snapshots for 30 days after a successful restart, then delete them by commit-recorded decision.
+1. If the pause lasted more than 30 days: update dependencies, base images and Terraform providers first (normal commits, full pipeline).
+2. Commit `"state": "running"` for the environments, keeping `database_snapshot` as it is, and push. The database is created from that snapshot (same endpoint name), with Valkey and NAT gateways; staging services return in the same CI run; production services arrive as one release: **the owner approves it**.
+3. `https://staging.alotempo.com/up` and `https://app.alotempo.com/up` return 200 (CI smoke-tests staging).
+4. `database_snapshot` stays as it is while running; changing it does not touch a running database. The next hibernation names a new snapshot.
+5. Delete the old hibernation snapshot 30 days after a successful restart, by a commit that records it in section 7.
 
-Expected time from the restore commit to a working production: about 1 to 1.5 hours (CI checks ~15 min, database restore 20 to 40 min, cache ~15 min in parallel, workloads and release ~15 min). Your part: one approval click.
+Expected time from the restore commit to a working production: about 1 to 1.5 hours (CI checks about 15 minutes, database restore 20 to 40 minutes, cache about 15 minutes in parallel, workloads and the production release about 15 minutes). The owner's part is one approval.
 
 ## 6. Rehearsal results
 
-To be filled in by the staging rehearsal (section 3 step 6): hibernate duration, restore duration, fingerprint comparison, CI run links.
+To be filled in by the staging rehearsal (hibernate, restore, hibernate again): durations, CI run links, anything that surprised us.
 
 ## 7. Hibernation log
 
