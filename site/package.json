@@ -16,12 +16,12 @@
     "preview:bundle": "npm run build && npm run build:internal && node scripts/bundle-preview.mjs dist preview/public /en/cost-calculator/=index.html /tr/cost-calculator/=tr.html --link /en/=index.html --link /tr/=tr.html && node scripts/bundle-preview.mjs dist-internal preview/internal /internal/en/cost-model/=index.html /internal/tr/cost-model/=tr.html --link /en/=index.html --link /tr/=tr.html"
   },
   "dependencies": {
-    "astro": "7.4.14"
+    "astro": "7.5.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@types/node": "22.20.8",
-    "typescript": "6.0.3",
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
     "vitest": "5.1.2",
     "wrangler": "4.173.1"
   }
