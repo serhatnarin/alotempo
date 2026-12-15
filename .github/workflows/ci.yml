@@ -494,6 +494,29 @@ jobs:
           # that state only through "hibernating" (services gone, protections
           # lifted), see docs/runbooks/hibernation.md.
           if [ "$LIFECYCLE" = "decommissioned" ]; then
+            # Never destroy under live services: the workloads must be gone
+            # first (production only after the owner approved that release).
+            # An already destroyed stack has no state and nothing to check.
+            if [ -n "$(terraform state list)" ]; then
+              account_id="$(terraform output -raw account_id)"
+              cluster="$(terraform output -raw ecs_cluster_name)"
+              (
+                creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+                  --role-session-name "gha-decommission-check-${GITHUB_RUN_ID}" --query Credentials --output json)"
+                echo "::add-mask::$(jq -r .SecretAccessKey <<<"$creds")"
+                echo "::add-mask::$(jq -r .SessionToken <<<"$creds")"
+                export AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+                export AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+                export AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+                services="$(aws ecs list-services --cluster "$cluster" --query 'length(serviceArns)' --output text)"
+                tasks="$(aws ecs list-tasks --cluster "$cluster" --query 'length(taskArns)' --output text)"
+                echo $((services + tasks)) > "${RUNNER_TEMP}/live-workloads"
+              )
+              if [ "$(cat "${RUNNER_TEMP}/live-workloads")" != "0" ]; then
+                echo "::error::staging still runs services or tasks; remove the workloads (state hibernating, production release approved) before decommissioning."
+                exit 1
+              fi
+            fi
             terraform plan -destroy -lock-timeout=5m -out=staging.tfplan
           else
             terraform plan -lock-timeout=5m -out=staging.tfplan
@@ -577,6 +600,29 @@ jobs:
           # that state only through "hibernating" (services gone, protections
           # lifted), see docs/runbooks/hibernation.md.
           if [ "$LIFECYCLE" = "decommissioned" ]; then
+            # Never destroy under live services: the workloads must be gone
+            # first (production only after the owner approved that release).
+            # An already destroyed stack has no state and nothing to check.
+            if [ -n "$(terraform state list)" ]; then
+              account_id="$(terraform output -raw account_id)"
+              cluster="$(terraform output -raw ecs_cluster_name)"
+              (
+                creds="$(aws sts assume-role --role-arn "arn:aws:iam::${account_id}:role/alotempo-terraform-deploy" \
+                  --role-session-name "gha-decommission-check-${GITHUB_RUN_ID}" --query Credentials --output json)"
+                echo "::add-mask::$(jq -r .SecretAccessKey <<<"$creds")"
+                echo "::add-mask::$(jq -r .SessionToken <<<"$creds")"
+                export AWS_ACCESS_KEY_ID="$(jq -r .AccessKeyId <<<"$creds")"
+                export AWS_SECRET_ACCESS_KEY="$(jq -r .SecretAccessKey <<<"$creds")"
+                export AWS_SESSION_TOKEN="$(jq -r .SessionToken <<<"$creds")"
+                services="$(aws ecs list-services --cluster "$cluster" --query 'length(serviceArns)' --output text)"
+                tasks="$(aws ecs list-tasks --cluster "$cluster" --query 'length(taskArns)' --output text)"
+                echo $((services + tasks)) > "${RUNNER_TEMP}/live-workloads"
+              )
+              if [ "$(cat "${RUNNER_TEMP}/live-workloads")" != "0" ]; then
+                echo "::error::production still runs services or tasks; remove the workloads (state hibernating, production release approved) before decommissioning."
+                exit 1
+              fi
+            fi
             terraform plan -destroy -lock-timeout=5m -out=production.tfplan
           else
             terraform plan -lock-timeout=5m -out=production.tfplan
