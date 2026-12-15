@@ -10,9 +10,8 @@ resource "aws_s3_bucket" "release" {
   # Only on the way to decommissioning (ADR-0051).
   force_destroy = var.allow_destroy
 
-  lifecycle {
-    prevent_destroy = true
-  }
+  # prevent_destroy removed for decommissioning (ADR-0051, owner 2026-12-15);
+  # put it back when the environment is rebuilt (runbook section 4).
 }
 
 resource "aws_s3_bucket_ownership_controls" "release" {
@@ -161,9 +160,8 @@ resource "aws_s3_bucket" "access_logs" {
   # Only on the way to decommissioning (ADR-0051).
   force_destroy = var.allow_destroy
 
-  lifecycle {
-    prevent_destroy = true
-  }
+  # prevent_destroy removed for decommissioning (ADR-0051, owner 2026-12-15);
+  # put it back when the environment is rebuilt (runbook section 4).
 }
 
 resource "aws_s3_bucket_ownership_controls" "access_logs" {
