@@ -77,4 +77,7 @@ For a pause where a one-hour restart matters: `"hibernating"` with `"database_sn
 
 | Date | Environment | Action | Archive / snapshot | By |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-14 | staging | Workloads destroyed (16 resources), state hibernating, database discarded | archive-2026-12-14-d3a0b2b352b2 (GitHub release), no DB snapshot | CI run 49400265854 (commit 1e591d8, d3a0b2b) |
+| 2026-12-15 | production | Workloads destroyed (16 resources) through release c638591a, approved in CodePipeline | same archive, no DB snapshot | Claude for Serhat Narin (owner asked 2026-12-15) |
+| 2026-12-15 | staging | Environment stack destroyed (125 resources), state decommissioned | same archive | CI run 49484845871 (commit b362ea9) |
+| 2026-12-15 | production | Environment stack destroyed (169 resources), state decommissioned | same archive | CI run 49484845871 (commit b362ea9) |
