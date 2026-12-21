@@ -139,7 +139,7 @@ jobs:
           path: site/dist/
       - name: Re-check the artefact holds no internal pricing or supplier names
         run: node scripts/assert-public-build.mjs
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           aws-region: eu-central-1
@@ -339,7 +339,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -374,7 +374,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -407,7 +407,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -440,7 +440,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -473,7 +473,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -579,7 +579,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -678,7 +678,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -786,7 +786,7 @@ jobs:
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         if: steps.gate.outputs.run == 'true'
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
@@ -866,7 +866,7 @@ jobs:
         with:
           terraform_version: "1.17.3"
           terraform_wrapper: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
@@ -912,7 +912,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: arn:aws:iam::135263545238:role/alotempo-github-terraform-management
           role-session-name: gha-${{ github.run_id }}
